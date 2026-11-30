@@ -310,7 +310,10 @@ if (isset($_POST['submit']) && !empty($_POST['osm_height']))
             'attrleaflet'        => get_boolean($_POST['osm_attrleaflet']),
             'attrimagery'        => get_boolean($_POST['osm_attrimagery']),
             'attrplugin'         => get_boolean($_POST['osm_attrplugin']),
-            'mapquestapi'        => isset($_POST['osm_mapquestapi']) ? $_POST['osm_mapquestapi'] : '',
+            'mapquestapi'        => $_POST['osm_mapquestapi']
+              ?? $conf['osm_conf']['map']['mapquestapi']
+              ?? $conf['osm_conf']['map']['mapquest_apikey']
+              ?? '',
       ),
 	'pin' => array(
             'pin'            => $_POST['osm_pin'],
@@ -336,6 +339,10 @@ if (isset($_POST['submit']) && !empty($_POST['osm_height']))
 
 // send value to template
 $template->assign($conf['osm_conf']);
+$template->assign(
+  'OSM_MAPQUEST_APIKEY',
+  $conf['osm_conf']['map']['mapquestapi'] ?? $conf['osm_conf']['map']['mapquest_apikey'] ?? ''
+);
 
 $template->assign(
     array(
