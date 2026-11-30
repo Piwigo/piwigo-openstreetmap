@@ -52,6 +52,7 @@
 </div>
 
 <form method="post" action="" class="properties">
+  <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
 <h3><i class="icon-picture"></i>{'Display map on picture page'|translate}</h3>
 	<fieldset>
 		<legend class="section-title" onclick="toggle_accordion(this)"><i class="icon-plus"></i>{'Configuration if the active theme has a right pannel'|translate}</legend>
@@ -146,8 +147,8 @@
 			</li>
 			<li>
 				<label>{'AUTO_CENTER'|@translate} : </label>
-				<label><input id="autocenter_enabled" type="radio" name="osm_left_autocenter" value="true" {if isset($left_menu.autocenter)}checked="checked"{/if} onchange="autocenter_toggle(this);"/> {'Yes'|@translate}</label>
-				<label><input type="radio" name="osm_left_autocenter" value="false" {if !isset($left_menu.autocenter)}checked="checked"{/if} onchange="autocenter_toggle(this);"/> {'No'|@translate}</label>
+				<label><input id="autocenter_enabled" type="radio" name="osm_left_autocenter" value="true" {if !empty($left_menu.autocenter)}checked="checked"{/if} onchange="autocenter_toggle(this);"/> {'Yes'|@translate}</label>
+				<label><input type="radio" name="osm_left_autocenter" value="false" {if empty($left_menu.autocenter)}checked="checked"{/if} onchange="autocenter_toggle(this);"/> {'No'|@translate}</label>
 				<br/><small>{'AUTO_CENTER_HELP'|@translate}</small>
 			</li>
 			<li id="osm_left_zoom_block">
@@ -301,7 +302,7 @@
 				<fieldset>
 				<li>
 					<label>{'MAPQUEST_APIKEY'|@translate} : </label>
-					<input type="text" value="{$map.mapquest_apikey}" name="osm_mapquestapi" id="osm_mapquestapi" size="40"/>
+					<input type="text" value="{$OSM_MAPQUEST_APIKEY|escape:'html'}" name="osm_mapquestapi" id="osm_mapquestapi" size="40"/>
 					<br/><small>{'MAPQUEST_APIKEY_DESC'|@translate} Check out <a href="http://www.mapquestapi.com/" target="_blank">MapQuest API</a></small>
 				</li>
 				</fieldset>

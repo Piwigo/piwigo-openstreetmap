@@ -212,6 +212,7 @@ EOF;
   {
     // delete configuration
     conf_delete_param('osm_conf');
+    conf_delete_param('osm_tag_sync_options');
 
     // delete table
     pwg_query('DROP TABLE `'. $this->table .'`;');

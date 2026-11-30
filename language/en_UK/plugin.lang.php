@@ -149,6 +149,10 @@ $lang['COUNTRY_CODE'] = 'Country code';
 $lang['USE_AS_TAG_HELP'] = 'Create tag using one or multiple value from the address part';
 $lang['LANGUAGE_HELP'] = 'Fetch the result in a specific language, mostly for the country and city fields, eg: (EN:Japan, ES:Japón, FR:Japon, JP:日本)';
 $lang['AUTO_CENTER'] = 'Auto center';
+$lang['OSM_INVALID_MAP_CENTER'] = 'Enter latitude from -90 to 90 and longitude from -180 to 180, separated by a comma.';
+$lang['OSM_GEOCODING_HTTP_ERROR'] = 'Photo %s: the address service returned HTTP %s.';
+$lang['OSM_GEOCODING_REQUEST_FAILED'] = 'Photo %s: the address service could not be reached or sent an empty response.';
+$lang['OSM_GEOCODING_INVALID_RESPONSE'] = 'Photo %s: the address service did not return usable address data.';
 $lang['AUTO_CENTER_HELP'] = 'The map will be automatically centered and zoomed to contain all information.';
 $lang['DISPLAY_GPX_FILE'] = 'Select a GPX file to display on all category description maps';
 

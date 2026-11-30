@@ -79,7 +79,8 @@ function osm_loc_end_element_set_global()
 	while ($row = pwg_db_fetch_assoc($result))
 	{
 		$available_places[$row['id']] =  $row['name'];
-		$place_options[] = '<option value="' . $row['id'] . '">' . $row['name'] . '</options>';
+		$place_options[] = '<option value="' . (int) $row['id'] . '">'
+			. htmlspecialchars($row['name'] ?? '', ENT_QUOTES, 'UTF-8') . '</option>';
 	}
 	$jsplaces = "\nvar arr_places = ". json_encode(get_list_of_places()) .";\n";
 
@@ -157,13 +158,11 @@ function osm_element_set_global_action($action, $collection)
 add_event_handler('loc_end_element_set_unit', 'osm_loc_end_element_set_unit');
 function osm_loc_end_element_set_unit()
 {
-  global $template, $page;
+  global $template, $conf;
 
-	$batch_unit_height = isset($conf['osm_conf']['batch']['unit_height']) ? $conf['osm_conf']['batch']['unit_height'] : '200';
-	
   $template->assign(array(
       'OSM_PATH' => OSM_PATH,
-      'batch_unit_height' => $batch_unit_height,
+      'batch_unit_height' => $conf['osm_conf']['batch']['unit_height'] ?? '200',
   ));
 
   $template->set_filename('OSM_batch_unit', dirname(__FILE__).'/batch_unit.tpl');

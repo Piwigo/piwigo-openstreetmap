@@ -51,8 +51,8 @@ $(document).ready(function() {
   var lon_elem = $("#osmlon");
   if (select == "NULL")
   {
-    lat_elem.val(0);
-    lon_elem.val(0);
+    lat_elem.val('');
+    lon_elem.val('');
   }
     else
   {
