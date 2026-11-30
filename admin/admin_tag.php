@@ -35,8 +35,14 @@ load_language('plugin.lang', OSM_PATH);
 // Fetch the template.
 global $template, $conf, $lang;
 
-// Generate default value
-$sync_options = array(
+// Keep tag preferences independent of the map settings form.
+$languages = get_languages();
+$default_language = get_default_language();
+if (!array_key_exists($default_language, $languages))
+{
+  $default_language = array_key_first($languages);
+}
+$defaults = array(
 	'overwrite'		=> true,
 	'simulate'		=> true,
 	'cat_id'		=> 0,
@@ -50,7 +56,23 @@ $sync_options = array(
 	'osm_tag_address_country' => false,
 	'osm_tag_address_postcode' => false,
 	'osm_tag_address_country_code' => false,
+	'language' => $default_language,
 );
+$saved_options = safe_unserialize(conf_get_param('osm_tag_sync_options', array()));
+$sync_options = is_array($saved_options)
+  ? array_replace($defaults, array_intersect_key($saved_options, $defaults))
+  : $defaults;
+if (!array_key_exists($sync_options['language'], $languages))
+{
+  $sync_options['language'] = $default_language;
+}
+
+$album_ids = array_map('intval', array_from_query('SELECT id FROM '.CATEGORIES_TABLE, 'id'));
+$album_ids[] = 0;
+if (!in_array($sync_options['cat_id'], $album_ids, true))
+{
+  $sync_options['cat_id'] = 0;
+}
 
 // Check if tag_groups is present and active
 $query="SELECT COUNT(*) FROM ".PLUGINS_TABLE." WHERE `id`='tag_groups' AND `state`='active';";
@@ -59,27 +81,40 @@ if ($tag_groups != 1) {
         $page['warnings'][] = "To use this feature you need the <a href='http://piwigo.org/ext/extension_view.php?eid=781' target='_blank'>tag_groups plugin</a> to be activate";
 }
 
-// On submit
-if ( $tag_groups == 1 and isset($_POST['osm_tag_submit']) )
+$run_sync = false;
+if (isset($_POST['osm_tag_save']) or isset($_POST['osm_tag_submit']))
 {
-	// Override default value from the form
-	$tmp = preg_split("/_/",$_POST['language']);
-	$sync_options = array(
-		'overwrite' => isset($_POST['overwrite']),
-		'simulate' => isset($_POST['simulate']),
-		'cat_id' => isset($_POST['cat_id']) ? (int)$_POST['cat_id'] : 0,
-		'subcats_included' => isset($_POST['subcats_included']),
-		'osm_tag_group'	=> $_POST['osm_taggroup'],
-		'osm_tag_address_suburb' => isset($_POST['osm_tag_address_suburb']),
-		'osm_tag_address_city_district' => isset($_POST['osm_tag_address_city_district']),
-		'osm_tag_address_city' => isset($_POST['osm_tag_address_city']),
-		'osm_tag_address_county' => isset($_POST['osm_tag_address_county']),
-		'osm_tag_address_state' => isset($_POST['osm_tag_address_state']),
-		'osm_tag_address_country' => isset($_POST['osm_tag_address_country']),
-		'osm_tag_address_postcode' => isset($_POST['osm_tag_address_postcode']),
-		'osm_tag_address_country_code' => isset($_POST['osm_tag_address_country_code']),
-		'language' => $tmp[0],
-	);
+  check_pwg_token();
+  $language = $_POST['language'] ?? null;
+  $prefix = is_string($_POST['osm_taggroup'] ?? null) ? trim(stripslashes($_POST['osm_taggroup'])) : '';
+  $album = filter_var($_POST['cat_id'] ?? '0', FILTER_VALIDATE_INT);
+  if (!is_string($language) or !array_key_exists($language, $languages)
+      or !preg_match('/^[^:\p{C}]{1,100}$/uD', $prefix)
+      or !in_array($album, $album_ids, true))
+  {
+    $page['errors'][] = l10n('Invalid data');
+  }
+  else
+  {
+    $sync_options['language'] = $language;
+    $sync_options['osm_tag_group'] = $prefix;
+    $sync_options['cat_id'] = $album;
+    foreach ($defaults as $field => $default)
+    {
+      if (is_bool($default))
+      {
+        $sync_options[$field] = isset($_POST[$field]);
+      }
+    }
+    conf_update_param('osm_tag_sync_options', $sync_options);
+    $page['infos'][] = l10n('Your configuration settings are saved');
+    $run_sync = ($tag_groups == 1 and isset($_POST['osm_tag_submit']) and !isset($_POST['osm_tag_save']));
+  }
+}
+
+if ($run_sync)
+{
+	$geocoding_language = str_replace('_', '-', $sync_options['language']);
 
 	// TODO allow to filter on overwrite
 	// Define files with lat and lon available
@@ -114,7 +149,7 @@ if ( $tag_groups == 1 and isset($_POST['osm_tag_submit']) )
 		// http://wiki.openstreetmap.org/wiki/Nominatim
 		// https://nominatim.openstreetmap.org/reverse?format=xml&lat=51.082333&lon=10.366229&zoom=12
 		// https://open.mapquestapi.com/nominatim/v1/reverse.php?format=xml&lat=48.858366666667&lon=2.2942166666667&zoom=12
-		$osm_url = "https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'] ."&accept-language=". $sync_options['language'];
+		$osm_url = "https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'] ."&accept-language=". rawurlencode($geocoding_language);
 		//  As of Sept 2015 require a API KEY
 		//$osm_url = "https://open.mapquestapi.com/nominatim/v1/reverse.php?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'];
 		//$osm_url = "http://localhost:8443/api/". $image['latitude'] ."/". $image['longitude'];
@@ -205,7 +240,7 @@ if ( $tag_groups == 1 and isset($_POST['osm_tag_submit']) )
 					$tag_ids = array();
 					foreach ($tag_names as $tag_name)
 					{
-						array_push( $tag_ids, tag_id_from_tag_name($sync_options['osm_tag_group'].":".pwg_db_real_escape_string($tag_name)) );
+						array_push( $tag_ids, tag_id_from_tag_name(pwg_db_real_escape_string($sync_options['osm_tag_group'].":".$tag_name)) );
 					}
 					/* Assign tags to image */
 					//print_r($tag_ids);
@@ -258,8 +293,9 @@ $template->assign(
 		'NB_GEOTAGGED' 			=> $nb_geotagged,
 		'OSM_PATH'			=> OSM_PATH,
 		'sync_options'			=> $sync_options,
-		'language_options' 		=> get_languages(),
-		'language_selected'		=> get_default_language(),
+		'language_options' 		=> $languages,
+		'language_selected'		=> $sync_options['language'],
+		'PWG_TOKEN'			=> get_pwg_token(),
 	)
 );
 

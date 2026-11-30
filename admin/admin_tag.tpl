@@ -70,6 +70,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 {/if}
 
 <form action="" method="post" id="update">
+  <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
 
   <fieldset id="tags">
 	<legend>{'Manage tags'|@translate}</legend>
@@ -77,7 +78,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 		<li>
 			<label>
 				{'NAME_OF_TAG_GROUP'|@translate}:
-				<input type="text" name="osm_taggroup" value="{$sync_options.osm_tag_group}" placeholder="location" required="" size="30"/>
+				<input type="text" name="osm_taggroup" value="{$sync_options.osm_tag_group|escape:'html'}" placeholder="location" required="" maxlength="100" size="30"/>
 			</label>
 		</li>
 		<li>
@@ -111,7 +112,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   <fieldset id="syncSimulation">
     <legend>{'Simulation'|@translate}</legend>
     <ul>
-      <li><label><input type="checkbox" name="simulate" value="1" checked="checked" /> {'only perform a simulation (no change in database will be made)'|@translate}</label></li>
+      <li><label><input type="checkbox" name="simulate" value="1" {if $sync_options.simulate}checked="checked"{/if} /> {'only perform a simulation (no change in database will be made)'|@translate}</label></li>
     </ul>
   </fieldset>
 
@@ -120,6 +121,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
     <ul>
     <li>
     <select class="categoryList" name="cat_id" size="10">
+      <option value="0"{if $sync_options.cat_id == 0} selected="selected"{/if}>{'All'|@translate}</option>
     	{html_options options=$categories selected=$categories_selected}
     </select>
     </li>
@@ -129,6 +131,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   </fieldset>
 
   <p>
+    <input type="submit" value="{'Save Settings'|@translate}" name="osm_tag_save">
     <input type="submit" value="{'Submit'|@translate}" name="osm_tag_submit">
   </p>
 </form>
