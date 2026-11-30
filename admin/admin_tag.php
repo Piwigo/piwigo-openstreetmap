@@ -145,64 +145,67 @@ if ($run_sync)
 	$infos = array();
 	foreach ($images as $image)
 	{
-		// Fetch reverse location from API
-		// http://wiki.openstreetmap.org/wiki/Nominatim
-		// https://nominatim.openstreetmap.org/reverse?format=xml&lat=51.082333&lon=10.366229&zoom=12
-		// https://open.mapquestapi.com/nominatim/v1/reverse.php?format=xml&lat=48.858366666667&lon=2.2942166666667&zoom=12
 		$osm_url = "https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'] ."&accept-language=". rawurlencode($geocoding_language);
-		//  As of Sept 2015 require a API KEY
-		//$osm_url = "https://open.mapquestapi.com/nominatim/v1/reverse.php?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'];
-		//$osm_url = "http://localhost:8443/api/". $image['latitude'] ."/". $image['longitude'];
-		//$osm_url = "https://nominatim-xbgmsharp.rhcloud.com/api/". $image['latitude'] ."/". $image['longitude'] ."/". $sync_options['language'];
-		//print $osm_url ."<br/>";
-
-		// Ensure we do have PHP curl install
-		// Or should fallback to fopen
+		$user_agent = 'Piwigo OSM xbgmsharp@gmail.com';
+		$request_timeout = 10;
+		$status = 0;
+		$json = false;
 		if (function_exists('curl_init'))
 		{
-			// Get Curl resource
-			$curl = curl_init();
-			// Set some options http://wiki.openstreetmap.org/wiki/Nominatim_usage_policy
+			$curl = curl_init($osm_url);
 			curl_setopt_array($curl, array(
-				CURLOPT_RETURNTRANSFER => 1,
-				CURLOPT_URL => $osm_url,
-				CURLOPT_USERAGENT => 'Piwigo OSM xbgmsharp@gmail.com',
-				CURLOPT_REFERER => 'http://piwigo.org/'
+				CURLOPT_RETURNTRANSFER => true,
+				CURLOPT_USERAGENT => $user_agent,
+				CURLOPT_REFERER => 'http://piwigo.org/',
+				CURLOPT_CONNECTTIMEOUT => 5,
+				CURLOPT_TIMEOUT => $request_timeout,
 			));
-			// Send the request & save response to $json
 			$json = curl_exec($curl);
-			// Close request to clear up some resources
-			curl_close($curl);
-
-		} else {
-			// Curl module unavailable, use fopen
-			$opts = array(
-				'http'=>array(
-					'method'=>"GET",
-					'header'=>"User-Agent: Piwigo OSM xbgmsharp@gmail.com\r\n"
-					)
-			);
-			$context = stream_context_create($opts);
-			if (false !== ($json = @file_get_contents($osm_url, false, $context))) {
-				// all good
-				//return $json;
-			} else {
-				// error happened
-				//return false;
-				$errors[] = "Error fetching reverse data";
+			$status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+		}
+		else
+		{
+			$context = stream_context_create(array('http' => array(
+				'timeout' => $request_timeout,
+				'user_agent' => $user_agent,
+				'header' => 'Connection: close',
+				'ignore_errors' => true,
+				'follow_location' => 0,
+			)));
+			$stream = @fopen($osm_url, 'rb', false, $context);
+			if ($stream !== false)
+			{
+				$metadata = stream_get_meta_data($stream);
+				$status_line = $metadata['wrapper_data'][0] ?? '';
+				if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $status_line, $matches))
+				{
+					$status = (int) $matches[1];
+				}
+				if ($status >= 200 and $status < 300)
+				{
+					$json = @stream_get_contents($stream);
+					if (stream_get_meta_data($stream)['timed_out'])
+					{
+						$json = false;
+					}
+				}
+				fclose($stream);
 			}
 		}
 
-		if (empty($json))
+		if ($status !== 0 and ($status < 200 or $status >= 300))
 		{
-			$errors[] = "Error fetching geo reverse address data for ". $image['id'];
+			$errors[] = l10n('OSM_GEOCODING_HTTP_ERROR', $image['id'], $status);
+			continue;
+		}
+		if ($json === false or $json === '' or $status === 0)
+		{
+			$errors[] = l10n('OSM_GEOCODING_REQUEST_FAILED', $image['id']);
 			continue;
 		}
 
 		$response = json_decode($json, true);
-
-		// If reponse include [address]
-		if (isset($response) and isset($response['address']) and is_array($response['address']))
+		if (is_array($response) and !isset($response['error']) and is_array($response['address'] ?? null))
 		{
 			//print_r($response['address']);
 			//print_r($sync_options);
@@ -266,7 +269,10 @@ if ($run_sync)
 				$warnings[] = "No valid tags for ". $image['name'] . " available tag: ". osm_pprint_r(array_keys($response['address']));
 			}
 		}
-		//die("Done one image");
+		else
+		{
+			$errors[] = l10n('OSM_GEOCODING_INVALID_RESPONSE', $image['id']);
+		}
 	} // Images loop
 
 	// Send sync result to template
