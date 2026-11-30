@@ -2,7 +2,7 @@
 
 **Repository:** https://github.com/lfflr/piwigo-openstreetmap  
 **Branch:** `rewrite/next-generation`  
-**Status (2026-11-25):** R0 foundation and dormant R1 adapter in [draft PR #8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). Integration and release acceptance are pending.
+**Status (2026-11-30):** R0 and the dormant R1 adapter remain in [draft PR #8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The first R4 integration is on `rewrite/r4-tag-sync`, based on #8, with local Piwigo 16.5.0 results in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md). Release acceptance is pending.
 
 ## Scope and invariants
 
@@ -36,7 +36,7 @@ The checked `master` files (before this branch) include `main.inc.php`, `maintai
 | R1 | Input validation and dormant GPS-write adapter implemented | Verify against the selected Piwigo Core and MariaDB. Integrate the new write path and its callers after acceptance. |
 | R2 | Pending | Photo, album and world-map parity, Leaflet refresh and browser tests. |
 | R3 | Pending | GPX, saved places and secure batch GPS changes. |
-| R4 | Pending | Reverse-geocoding jobs, cache, progress, rate limiting, simulation and overwrite behavior. |
+| R4 | Integrated on a development branch | Confirm browser behavior and large-library performance, define overwrite semantics, and test the dedicated provider and Piwigo 17. |
 | R5 | Pending | Piwigo 16 and 17 acceptance, large galleries, updates, rollback, translations and ZIP packaging. |
 
 ## Test commands
@@ -57,7 +57,7 @@ Current evidence and outstanding integration checks are recorded in [HANDOVER-CU
 
 ## Old-code compatibility
 
-The existing entrypoint remains unchanged on this branch while standalone domain modules are introduced. No new module is wired into Piwigo, so this branch is not deployable as a replacement. Do not merge until at least the functional and security parity tests pass.
+The R4 integration registers `osm.tags.syncChunk` on `ws_add_methods` and replaces the Tags tab’s synchronous loop. The separate R1 GPS write method is still dormant. The existing plugin ID, `osm_conf` and `osm_places` are retained. Functional and security parity remain release requirements.
 
 ## Documentation and handover workflow (mandatory)
 

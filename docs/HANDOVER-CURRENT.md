@@ -10,6 +10,16 @@
 
 ## Stand und Prüfnachweise
 
+### R4-Integration vom 30.11.2026
+
+- Arbeitsbranch `rewrite/r4-tag-sync` basiert auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) bei `feb82cd`. Er enthält den abgeglichenen `master` bei `d94758f` und den Paket-/UI-Prototyp aus [#16](https://github.com/lfflr/piwigo-openstreetmap/pull/16) bei `fa58ded`. Geprüfter Integrationscommit: `0af32fe640d998ed1d5469927bb5bbca0df0da47`.
+- R4 nutzt `src/Geo/Coordinates.php` zur Koordinatenprüfung und als Teil des Cache-Schlüssels sowie `src/Geo/AddressParser.php` für die Normalisierung. `include/tag_sync*.php` trennt Auftrag, Persistenz und HTTP. `include/ws_tag_sync.inc.php` registriert `osm.tags.syncChunk` für POST mit Admin-Sitzung und Piwigo-Token. Piwigo 16.5.0 übergibt bei `ws_add_methods` ein Array mit dem Server als erstem Element und liefert im JSON-Format `text/plain`.
+- Schema 1 wird bei der ersten schreibenden Synchronisationsaktion angelegt. Es ergänzt `osm_sync_jobs`, `osm_geocode_cache` und den Konfigurationsmarker `osm_tag_sync_schema` mit dem Präfix der Installation. Ein Rückwechsel auf den früheren Code kann diese Datensätze für einen späteren Wiederanlauf bestehen lassen. Das Entfernen der beiden neuen Tabellen und des Markers verwirft Cache und Fortschritt. `osm_conf`, `osm_places` und bereits zugeordnete Foto-Tags bleiben dabei erhalten. Eine vollständige Upgrade-/Rollback-Abnahme steht aus.
+- Ausgeführt unter Piwigo 16.5.0, PHP 8.3.37 und MariaDB 11.4.10. PHP-Lint und die vier Checkout-Tests waren erfolgreich, darunter 38 Assertions in `GeoExtendedTest` und 19 in `GeoWriteInputTest`. Der Piwigo-Integrationstest mit 13 künstlichen Fotos war mit PHP-Streams und cURL erfolgreich. Geprüft wurden Admin-/Token-/POST-Zugriff, Schema 1, höchstens zehn Fotos pro Cache-Paket, Wiederaufnahme nach neuer Anmeldung, HTTP 503 mit `Retry-After`, Simulation ohne Tags, Cache-Treffer, 13 reale Tag-Zuordnungen und Fortschrittsreset. Die JavaScript-Steuerung wurde mit simulierten Browseranfragen geprüft. Es wurden keine Koordinaten extern übertragen.
+- Offen bleiben die Browser-Abnahme ohne Simulation, ein großer Datenbestand, ein produktionsnaher externer Adressdienst, der Abgleich für Piwigo 17 und die Semantik zum Ersetzen bestehender Tags. Der separate R1-Adapter wurde in seinen Checkout-Tests geprüft und bleibt inaktiv. Es gibt kein Release oder Installations-ZIP für den Neubau.
+
+### Vorheriger Stand vom 25.11.2026
+
 | Gegenstand | Verifizierter Stand |
 | --- | --- |
 | Ausgangsbranch `master` | `06e494f46429539a777fa3c4f24a812a9a6b8b84` |
