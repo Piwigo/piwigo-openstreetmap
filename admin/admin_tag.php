@@ -33,7 +33,9 @@ check_status(ACCESS_ADMINISTRATOR);
 load_language('plugin.lang', OSM_PATH);
 
 // Fetch the template.
-global $template, $conf, $lang;
+global $template, $user;
+
+require_once OSM_PATH.'include/tag_sync.php';
 
 // Keep tag preferences independent of the map settings form.
 $languages = get_languages();
@@ -81,10 +83,14 @@ if ($tag_groups != 1) {
         $page['warnings'][] = "To use this feature you need the <a href='http://piwigo.org/ext/extension_view.php?eid=781' target='_blank'>tag_groups plugin</a> to be activate";
 }
 
-$run_sync = false;
-if (isset($_POST['osm_tag_save']) or isset($_POST['osm_tag_submit']))
+$action = $_POST['osm_sync_action'] ?? null;
+$request_error = null;
+if ($action !== null or isset($_POST['osm_tag_save']))
 {
   check_pwg_token();
+}
+if ($action === 'start' or isset($_POST['osm_tag_save']))
+{
   $language = $_POST['language'] ?? null;
   $prefix = is_string($_POST['osm_taggroup'] ?? null) ? trim(stripslashes($_POST['osm_taggroup'])) : '';
   $album = filter_var($_POST['cat_id'] ?? '0', FILTER_VALIDATE_INT);
@@ -92,7 +98,8 @@ if (isset($_POST['osm_tag_save']) or isset($_POST['osm_tag_submit']))
       or !preg_match('/^[^:\p{C}]{1,100}$/uD', $prefix)
       or !in_array($album, $album_ids, true))
   {
-    $page['errors'][] = l10n('Invalid data');
+    $request_error = l10n('Invalid data');
+    $page['errors'][] = $request_error;
   }
   else
   {
@@ -106,190 +113,36 @@ if (isset($_POST['osm_tag_save']) or isset($_POST['osm_tag_submit']))
         $sync_options[$field] = isset($_POST[$field]);
       }
     }
-    conf_update_param('osm_tag_sync_options', $sync_options);
-    $page['infos'][] = l10n('Your configuration settings are saved');
-    $run_sync = ($tag_groups == 1 and isset($_POST['osm_tag_submit']) and !isset($_POST['osm_tag_save']));
+    if ($action === null)
+    {
+      conf_update_param('osm_tag_sync_options', $sync_options);
+      $page['infos'][] = l10n('Your configuration settings are saved');
+    }
   }
 }
 
-if ($run_sync)
+if ($action !== null)
 {
-	$geocoding_language = str_replace('_', '-', $sync_options['language']);
-
-	// TODO allow to filter on overwrite
-	// Define files with lat and lon available
-	define('SQL_EXIF', "`latitude` IS NOT NULL AND `longitude` is NOT NULL");
-	if ( $sync_options['cat_id']!=0 )
-	{
-		$query=' SELECT id FROM '.CATEGORIES_TABLE.' WHERE ';
-
-		if ( $sync_options['subcats_included'])
-			$query .= 'uppercats REGEXP \'(^|,)'.$sync_options['cat_id'].'(,|$)\'';
-		else
-			$query .= 'id='.$sync_options['cat_id'];
-			$cat_ids = array_from_query($query, 'id');
-
-		$query='SELECT `id`, `name`, `latitude`, `longitude` FROM '.IMAGES_TABLE.' INNER JOIN '.IMAGE_CATEGORY_TABLE.' ON id=image_id
-			WHERE '. SQL_EXIF .' AND category_id IN ('.implode(',', $cat_ids).')
-			GROUP BY id';
-	}
-	else
-	{
-		$query='SELECT `id`, `name`, `latitude`, `longitude` FROM '.IMAGES_TABLE.' WHERE '. SQL_EXIF;
-	}
-
-	$images = hash_from_query( $query, 'id');
-	$datas = array();
-	$errors = array();
-	$warnings = array();
-	$infos = array();
-	foreach ($images as $image)
-	{
-		$osm_url = "https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=12&lat=". $image['latitude'] ."&lon=". $image['longitude'] ."&accept-language=". rawurlencode($geocoding_language);
-		$user_agent = 'Piwigo OSM xbgmsharp@gmail.com';
-		$request_timeout = 10;
-		$status = 0;
-		$json = false;
-		if (function_exists('curl_init'))
-		{
-			$curl = curl_init($osm_url);
-			curl_setopt_array($curl, array(
-				CURLOPT_RETURNTRANSFER => true,
-				CURLOPT_USERAGENT => $user_agent,
-				CURLOPT_REFERER => 'http://piwigo.org/',
-				CURLOPT_CONNECTTIMEOUT => 5,
-				CURLOPT_TIMEOUT => $request_timeout,
-			));
-			$json = curl_exec($curl);
-			$status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
-		}
-		else
-		{
-			$context = stream_context_create(array('http' => array(
-				'timeout' => $request_timeout,
-				'user_agent' => $user_agent,
-				'header' => 'Connection: close',
-				'ignore_errors' => true,
-				'follow_location' => 0,
-			)));
-			$stream = @fopen($osm_url, 'rb', false, $context);
-			if ($stream !== false)
-			{
-				$metadata = stream_get_meta_data($stream);
-				$status_line = $metadata['wrapper_data'][0] ?? '';
-				if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $status_line, $matches))
-				{
-					$status = (int) $matches[1];
-				}
-				if ($status >= 200 and $status < 300)
-				{
-					$json = @stream_get_contents($stream);
-					if (stream_get_meta_data($stream)['timed_out'])
-					{
-						$json = false;
-					}
-				}
-				fclose($stream);
-			}
-		}
-
-		if ($status !== 0 and ($status < 200 or $status >= 300))
-		{
-			$errors[] = l10n('OSM_GEOCODING_HTTP_ERROR', $image['id'], $status);
-			continue;
-		}
-		if ($json === false or $json === '' or $status === 0)
-		{
-			$errors[] = l10n('OSM_GEOCODING_REQUEST_FAILED', $image['id']);
-			continue;
-		}
-
-		$response = json_decode($json, true);
-		if (is_array($response) and !isset($response['error']) and is_array($response['address'] ?? null))
-		{
-			//print_r($response['address']);
-			//print_r($sync_options);
-			$tag_names = array();
-			if (isset($response['address']['suburb']) and $sync_options['osm_tag_address_suburb']) {
-				array_push( $tag_names, $response['address']['suburb'] );
-			}
-			if (isset($response['address']['city_district']) and $sync_options['osm_tag_address_city_district']) {
-				array_push( $tag_names, $response['address']['city_district'] );
-			}
-			if ($sync_options['osm_tag_address_city'])
-			{
-				foreach (array('city', 'town', 'village', 'hamlet', 'municipality') as $locality_type)
-				{
-					$locality = $response['address'][$locality_type] ?? null;
-					if (is_string($locality) and trim($locality) !== '')
-					{
-						$tag_names[] = trim($locality);
-						break;
-					}
-				}
-			}
-			if (isset($response['address']['county']) and $sync_options['osm_tag_address_county']) {
-				array_push( $tag_names, $response['address']['county'] );
-			}
-			if (isset($response['address']['state']) and $sync_options['osm_tag_address_state']) {
-				array_push( $tag_names, $response['address']['state'] );
-			}
-			if (isset($response['address']['country']) and $sync_options['osm_tag_address_country']) {
-				array_push( $tag_names, $response['address']['country'] );
-			}
-			if (isset($response['address']['postcode']) and $sync_options['osm_tag_address_postcode']) {
-				array_push( $tag_names, $response['address']['postcode'] );
-			}
-			if (isset($response['address']['country_code']) and $sync_options['osm_tag_address_country_code']) {
-				array_push( $tag_names, $response['address']['country_code'] );
-			}
-			//print_r($tag_names);
-			if (!empty($tag_names))
-			{
-				if (!$sync_options['simulate'])
-				{
-					/* Create tag */
-					$tag_ids = array();
-					foreach ($tag_names as $tag_name)
-					{
-						array_push( $tag_ids, tag_id_from_tag_name(pwg_db_real_escape_string($sync_options['osm_tag_group'].":".$tag_name)) );
-					}
-					/* Assign tags to image */
-					//print_r($tag_ids);
-					if (!empty($tag_ids))
-					{
-						add_tags($tag_ids, array($image['id']));
-					}
-				}
-				$datas[] = $image['id'];
-				$infos[] = "Set tags '". osm_pprint_r($tag_names) ."' for ". $image['name'];
-			}
-			else
-			{
-				$warnings[] = "No valid tags for ". $image['name'] . " available tag: ". osm_pprint_r(array_keys($response['address']));
-			}
-		}
-		else
-		{
-			$errors[] = l10n('OSM_GEOCODING_INVALID_RESPONSE', $image['id']);
-		}
-	} // Images loop
-
-	// Send sync result to template
-	$template->assign('sync_errors', $errors );
-	$template->assign('sync_warnings', $warnings );
-	$template->assign('sync_infos', $infos );
-
-	// Send result to templates
-	$template->assign(
-		'metadata_result',
-		array(
-			'NB_ELEMENTS_DONE'		=> count($datas),
-			'NB_ELEMENTS_CANDIDATES'	=> count($images),
-			'NB_ERRORS'			=> count($errors),
-			'NB_WARNINGS'			=> count($warnings),
-		)
-	);
+  ignore_user_abort(true);
+  if (!in_array($action, array('start', 'status', 'step', 'discard'), true))
+  {
+    $request_error = l10n('Invalid data');
+  }
+  if ($tag_groups != 1 and in_array($action, array('start', 'step'), true))
+  {
+    $request_error = l10n('OSM_SYNC_TAG_GROUPS_REQUIRED');
+  }
+  $result = $request_error === null
+    ? osm_sync_control($action, (int) $user['id'], $_POST['osm_sync_job'] ?? '', $sync_options)
+    : array('error' => $request_error);
+  if ($action === 'start' and !empty($result['started']))
+  {
+    conf_update_param('osm_tag_sync_options', $sync_options);
+  }
+  header('Content-Type: application/json; charset=UTF-8');
+  header('Cache-Control: no-store');
+  echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);
+  exit;
 }
 
 $query = 'SELECT COUNT(*) FROM '.IMAGES_TABLE.' WHERE `latitude` IS NOT NULL and `longitude` IS NOT NULL ';
@@ -311,6 +164,8 @@ $template->assign(
 		'language_options' 		=> $languages,
 		'language_selected'		=> $sync_options['language'],
 		'PWG_TOKEN'			=> get_pwg_token(),
+		'OSM_SYNC_AVAILABLE'		=> $tag_groups == 1 && osm_sync_endpoint() !== null,
+		'OSM_SYNC_HAS_ENDPOINT'		=> osm_sync_endpoint() !== null,
 	)
 );
 

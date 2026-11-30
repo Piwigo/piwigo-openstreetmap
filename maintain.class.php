@@ -210,12 +210,15 @@ EOF;
    */
   function uninstall()
   {
+    global $prefixeTable;
+
     // delete configuration
     conf_delete_param('osm_conf');
     conf_delete_param('osm_tag_sync_options');
 
     // delete table
     pwg_query('DROP TABLE `'. $this->table .'`;');
+    pwg_query('DROP TABLE IF EXISTS '.$prefixeTable.'osm_sync_jobs, '.$prefixeTable.'osm_geocode_cache');
 
     if (conf_get_param('osm_remove_osmmap.php', true))
     {

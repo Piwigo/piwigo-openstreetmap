@@ -24,6 +24,18 @@ Or obtain a ZIP of a verified release from this repository and ensure the extrac
 
 Geotagged photos can be displayed on photo maps. The plugin also includes album/world maps, GPX functionality, place presets, batch geotagging and reverse-geocoding-based tags (dependent on the Piwigo `tag_groups` plugin).
 
+### Address tag synchronization
+
+Use a dedicated Nominatim-compatible reverse-geocoding service sized for your library. Set its full reverse endpoint in Piwigo's local configuration, for example:
+
+```php
+$conf['osm_geocoding_endpoint'] = 'https://geocoder.example.org/reverse';
+```
+
+The [public OpenStreetMap Nominatim service](https://operations.osmfoundation.org/policies/nominatim/) restricts bulk geocoding and is unavailable to this workflow. Selected photos' GPS coordinates are sent to the configured provider. Only use a provider permitted to receive that data.
+
+In the **Tags** tab, save your preferences or start a sync. The browser runs one batch at a time and shows progress. You can pause after the current batch, close the page, and resume from the stored progress as the same administrator. Clearing progress removes the job record. Tags already written remain on the photos. Simulation leaves photo tags unchanged. Successful address responses are cached for 30 days and reused for the same coordinates, language and endpoint.
+
 ## Development and documentation
 
 See [Development handover](docs/DEVELOPMENT-HANDOVER.md) for the existing static-code-analysis findings, outstanding security and functional issues, test plan, and proposed development stages.

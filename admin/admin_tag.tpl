@@ -23,53 +23,12 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   </ul>
 </div>
 
-{if isset($metadata_result)}
-<div class="osm_layout">
-  <legend>Synchronization results</legend>
-  <ul>
-	<li>{$metadata_result.NB_ELEMENTS_DONE} {'tags updated in the database'|@translate}</li>
-	<li>{$metadata_result.NB_ELEMENTS_CANDIDATES} {'photos candidates for tags synchronization'|@translate}</li>
-	<li>{$metadata_result.NB_WARNINGS} {'warnings during synchronization'|@translate}</li>
-	<li>{$metadata_result.NB_ERRORS} {'errors during synchronization'|@translate}</li>
-  </ul>
-
-{if not empty($sync_errors)}
-  <h3>{'Error list'|@translate}</h3>
-  <div class="errors">
-    <ul>
-      {foreach from=$sync_errors item=error}
-      <li>{$error}</li>
-      {/foreach}
-    </ul>
-  </div>
+{if !$OSM_SYNC_HAS_ENDPOINT}
+  <p>{'OSM_SYNC_ENDPOINT_REQUIRED'|translate}</p>
 {/if}
+<p>{'OSM_SYNC_ATTRIBUTION'|translate} <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
 
-{if not empty($sync_warnings)}
-  <h3>{'Warnings'|@translate}</h3>
-  <div class="warnings">
-    <ul>
-      {foreach from=$sync_warnings item=warning}
-      <li>{$warning}</li>
-      {/foreach}
-    </ul>
-  </div>
-{/if}
-
-{if not empty($sync_infos)}
-  <h3>{'Detailed informations'|@translate}</h3>
-  <div class="infos">
-    <ul>
-      {foreach from=$sync_infos item=info}
-      <li>{$info}</li>
-      {/foreach}
-    </ul>
-  </div>
-{/if}
-
-</div>
-{/if}
-
-<form action="" method="post" id="update">
+<form action="" method="post" id="osm-tag-sync-form">
   <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
 
   <fieldset id="tags">
@@ -112,7 +71,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   <fieldset id="syncSimulation">
     <legend>{'Simulation'|@translate}</legend>
     <ul>
-      <li><label><input type="checkbox" name="simulate" value="1" {if $sync_options.simulate}checked="checked"{/if} /> {'only perform a simulation (no change in database will be made)'|@translate}</label></li>
+      <li><label><input type="checkbox" name="simulate" value="1" {if $sync_options.simulate}checked="checked"{/if} /> {'OSM_SYNC_SIMULATE_HINT'|translate}</label></li>
     </ul>
   </fieldset>
 
@@ -132,6 +91,30 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 
   <p>
     <input type="submit" value="{'Save Settings'|@translate}" name="osm_tag_save">
-    <input type="submit" value="{'Submit'|@translate}" name="osm_tag_submit">
+    <button type="button" id="osm-sync-start" data-available="{if $OSM_SYNC_AVAILABLE}1{else}0{/if}" disabled>{'OSM_SYNC_START'|translate}</button>
+    <button type="button" id="osm-sync-resume" disabled>{'OSM_SYNC_RESUME'|translate}</button>
+    <button type="button" id="osm-sync-pause" disabled>{'OSM_SYNC_PAUSE'|translate}</button>
+    <button type="button" id="osm-sync-discard" disabled>{'OSM_SYNC_RESET'|translate}</button>
   </p>
 </form>
+
+<section id="osm-sync-result" class="osm_layout" hidden>
+  <label for="osm-sync-progress">{'OSM_SYNC_PROGRESS'|translate}</label>
+  <progress id="osm-sync-progress" value="0" max="1"></progress>
+  <span id="osm-sync-counts"></span>
+  <p id="osm-sync-status" role="status"
+     data-running="{'OSM_SYNC_RUNNING'|translate|escape:'html'}"
+     data-paused="{'OSM_SYNC_PAUSED'|translate|escape:'html'}"
+     data-done="{'OSM_SYNC_DONE'|translate|escape:'html'}"
+     data-simulate="{'Simulation'|translate|escape:'html'}"
+     data-request-error="{'OSM_SYNC_REQUEST_ERROR'|translate|escape:'html'}"
+     data-busy="{'OSM_SYNC_BUSY'|translate|escape:'html'}"></p>
+  <p id="osm-sync-message" role="status"></p>
+  <ul>
+    <li>{'OSM_SYNC_MATCHED'|translate} <span data-count="matched"></span></li>
+    <li>{'OSM_SYNC_CACHE_HITS'|translate} <span data-count="cache_hits"></span></li>
+    <li>{'Warnings'|translate} <span data-count="warnings"></span></li>
+    <li>{'Errors'|translate} <span data-count="errors"></span></li>
+  </ul>
+</section>
+{combine_script id='osm-tag-sync' load='footer' path="{$OSM_PATH}admin/tag_sync.js"}
