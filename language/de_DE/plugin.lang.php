@@ -160,6 +160,7 @@ $lang['NAME_OF_TAG_GROUP'] = 'Name der Tag-Gruppe';
 $lang['POSTCODE'] = 'Postleitzahl';
 $lang['SHOWLATLON'] = 'Breitengrad und Längengrad anzeigen';
 $lang['AUTO_CENTER'] = 'Automatisch zentrieren';
+$lang['OSM_INVALID_MAP_CENTER'] = 'Gib den Breitengrad von -90 bis 90 und den Längengrad von -180 bis 180 ein, getrennt durch ein Komma.';
 $lang['AUTO_CENTER_HELP'] = 'Die Karte wird automatisch zentriert und gezoomt, um alle Informationen zu enthalten.';
 $lang['CITY'] = 'Stadt';
 $lang['CITY_DISTRICT'] = 'Stadtviertel';

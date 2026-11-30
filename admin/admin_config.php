@@ -163,23 +163,36 @@ if (isset($_POST['submit']))
   check_pwg_token();
 }
 
-if (isset($_POST['submit']) && !empty($_POST['osm_height']))
+$save_settings = isset($_POST['submit']) && !empty($_POST['osm_height']);
+if ($save_settings)
 {
-	// Check the center GPS position is valid
-  check_input_parameter('osm_left_center', $_POST, false, '/^(?:\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*,\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)\s*)?$/D');
-        $osm_left_center = (isset($_POST['osm_left_center']) and strlen($_POST['osm_left_center']) != 0) ? $_POST['osm_left_center'] : '0,0';
-        $center_arr = explode(',', $osm_left_center);
-        //print_r($center_arr);
-        $latitude = $center_arr[0];
-        $longitude = $center_arr[1];
-        if (isset($latitude) and isset($longitude))
-            if ( strlen($latitude)==0 and strlen($longitude)==0 )
-                array_push($page['warnings'], l10n('Both latitude/longitude must not empty'));
-            if (isset($latitude) and ($latitude <= -90 or $latitude >= 90))
-                array_push($page['warnings'], l10n('The specify center latitude (-90=S to 90=N) is not valid'));
-            if (isset($longitude) and ($longitude <= -180 or $longitude >= 180))
-                array_push($page['warnings'], l10n('The specify center longitude (-180=W to 180=E) is not valid'));
+  $osm_left_center = $conf['osm_conf']['left_menu']['center'] ?? '0,0';
+  if (isset($_POST['osm_left_center']))
+  {
+    $center = $_POST['osm_left_center'];
+    if (is_string($center) && trim($center) === '')
+    {
+      $osm_left_center = '0,0';
+    }
+    elseif (
+      !is_string($center)
+      || !preg_match('/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*$/D', $center, $coordinates)
+      || abs((float) $coordinates[1]) > 90
+      || abs((float) $coordinates[2]) > 180
+      )
+    {
+      $page['errors'][] = l10n('OSM_INVALID_MAP_CENTER');
+      $save_settings = false;
+    }
+    else
+    {
+      $osm_left_center = $coordinates[1].','.$coordinates[2];
+    }
+  }
+}
 
+if ($save_settings)
+{
   //Lists
   check_input_parameter('osm_baselayer', $_POST, false, '/^('.implode('|', array_keys($available_baselayer)).')$/');
   check_input_parameter('osm_zoom', $_POST, false, '/^('.implode('|', array_keys($available_zoom)).')$/');
@@ -280,7 +293,9 @@ if (isset($_POST['submit']) && !empty($_POST['osm_height']))
             'popupinfo_author'  => isset($_POST['osm_left_popupinfo_author']),
             'zoom'              => $_POST['osm_left_zoom'],
             'center'            => $osm_left_center,
-            'autocenter'        => get_boolean($_POST['osm_left_autocenter']),
+            'autocenter'        => isset($_POST['osm_left_autocenter'])
+              ? get_boolean($_POST['osm_left_autocenter'])
+              : ($conf['osm_conf']['left_menu']['autocenter'] ?? false),
             'layout'            => $_POST['osm_left_layout'],
 			),
   'category_description' => array(
