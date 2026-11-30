@@ -24,72 +24,14 @@
 ************************************************/
 
 include_once( dirname(__FILE__) .'/include/functions_map.php');
-// Do we have to show the right panel
-if ($conf['osm_conf']['right_panel']['enabled'])
+if (!empty($conf['osm_conf']['right_panel']['enabled']))
 {
-    // Hook to add the div in the right menu, No idea about the number!!
-    add_event_handler('loc_begin_picture', 'osm_loc_begin_picture', 56);
-
-    // Hook to populate the div in the right menu, No idea about the number after!!
-    add_event_handler('loc_begin_picture', 'osm_render_element_content', EVENT_HANDLER_PRIORITY_NEUTRAL+1 /*in order to have picture content*/, 2);
-}
-
-function osm_loc_begin_picture()
-{
-    global $template;
-    $template->set_prefilter('picture', 'osm_insert_map');
-}
-
-function osm_insert_map($content)
-{
-    global $conf;
-    load_language('plugin.lang', OSM_PATH);
-
-/*	Would be better if it could be like the Metdata but how?
-	$search = '#<dl id="Metadata" class="imageInfoTable">#';
-	$replacement = '
-<dl id="map-info" class="imageInfoTable">
-	<h3>{\'LOCATION\'|@translate}</h3>
-	<div class="imageInfo">
-		<div id="map"></div>
-	</div>
-</dl>
-<dl id="Metadata" class="imageInfoTable">';
-*/
-
-    $search = '#<div id="'. $conf['osm_conf']['right_panel']['add_before'] .'" class="imageInfo">#';
-    $replacement = '
-{if isset($OSMJS)}
-<div id="map-info" class="imageInfo">
-    <dt {$OSMNAMECSS}>{$OSMNAME}</dt>
-    <dd>
-        <div id="map"></div>
-        <script type="text/javascript">{$OSMJS}</script>
-        <div id="osm_attrib" style="visibility: hidden; display: none;">
-            <ul>
-                <li>{"PLUGIN_BY"|@translate}</li>
-                <li><a href="http://leafletjs.com/" target="_blank">Leaflet</a></li>
-                <li>&copy; {"OSM_CONTRIBUTORS"|@translate}</li>
-            </ul>
-        </div>
-        {if $SHOWOSM}
-        <a href="{$OSMLINK}" target="_blank">{"VIEW_OSM"|@translate}</a>
-        {/if}
-        {if $SHOWLATLON}
-        <br><span class="h-geo">{$OSMNAME} : <span class="p-latitude">{$LAT}</span>, <span class="p-longitude">{$LON}</span>
-        </span>
-        {/if}
-    </dd>
-</div>
-{/if}
-<div id="'. $conf['osm_conf']['right_panel']['add_before'] .'" class="imageInfo">';
-
-    return preg_replace($search, $replacement, $content);
+    add_event_handler('loc_end_picture', 'osm_render_element_content');
 }
 
 function osm_render_element_content()
 {
-    global $template, $picture, $page, $conf;
+    global $template, $page, $conf;
     load_language('plugin.lang', OSM_PATH);
 
     if (empty($page['image_id']))
@@ -102,7 +44,8 @@ function osm_render_element_content()
     //FIXME LIMIT 1 ?
     $result = pwg_query($query);
     $row = pwg_db_fetch_assoc($result);
-    if (!$row or !$row['latitude'] or empty($row['latitude']))
+    if (!$row or $row['latitude'] === null or $row['longitude'] === null
+        or abs((float) $row['latitude']) > 90 or abs((float) $row['longitude']) > 180)
     {
         return;
     }
@@ -116,10 +59,6 @@ function osm_render_element_content()
     $osmnamecss = isset($conf['osm_conf']['right_panel']['linkcss']) ? $conf['osm_conf']['right_panel']['linkcss'] : '';
     $showosm = isset($conf['osm_conf']['right_panel']['showosm']) ? $conf['osm_conf']['right_panel']['showosm'] : 'true';
     $showlatlon = isset($conf['osm_conf']['right_panel']['showlatlon']) ? $conf['osm_conf']['right_panel']['showlatlon'] : 'true';
-    if (strlen($osmnamecss) != 0)
-    {
-        $osmnamecss = "style='".$osmnamecss."'";
-    }
     $osmlink="https://openstreetmap.org/?mlat=".$lat."&amp;mlon=".$lon."&zoom=12&layers=M";
 
     $local_conf = array();
@@ -148,6 +87,7 @@ function osm_render_element_content()
             'OSM_PATH'		=> embellish_url(get_gallery_home_url().OSM_PATH),
             'OSMNAME'		=> $osmname,
             'OSMNAMECSS'	=> $osmnamecss,
+            'OSM_BEFORE' => $conf['osm_conf']['right_panel']['add_before'] ?? '',
             'SHOWOSM'		=> $showosm,
             'OSMLINK'		=> $osmlink,
             'SHOWLATLON'	=> $showlatlon,
@@ -156,7 +96,5 @@ function osm_render_element_content()
         )
     );
 
-    // Return the rendered html
-    $osm_content = $template->parse('osm_content', true);
-    return $osm_content;
+    $template->concat('PLUGIN_PICTURE_AFTER', $template->parse('osm_content', true));
 }

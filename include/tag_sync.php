@@ -5,6 +5,7 @@ require_once dirname(__DIR__).'/src/Geo/Coordinates.php';
 require_once dirname(__DIR__).'/src/Geo/AddressParser.php';
 require_once __DIR__.'/tag_sync_storage.php';
 require_once __DIR__.'/tag_sync_http.php';
+require_once __DIR__.'/exif_gps.php';
 
 use Lfflr\PiwigoOpenStreetMap\Geo\AddressParser;
 use Lfflr\PiwigoOpenStreetMap\Geo\Coordinates;
@@ -12,7 +13,7 @@ use Lfflr\PiwigoOpenStreetMap\Geo\Coordinates;
 function osm_sync_boolean_options()
 {
   return array(
-    'simulate', 'subcats_included', 'osm_tag_address_suburb', 'osm_tag_address_city_district',
+    'simulate', 'subcats_included', 'osm_sync_read_exif', 'osm_tag_address_suburb', 'osm_tag_address_city_district',
     'osm_tag_address_city', 'osm_tag_address_county', 'osm_tag_address_state', 'osm_tag_address_country',
     'osm_tag_address_postcode', 'osm_tag_address_country_code',
   );
@@ -45,7 +46,7 @@ function osm_sync_has_tag_groups()
 
 function osm_sync_candidates($options)
 {
-  $where = 'i.latitude IS NOT NULL AND i.longitude IS NOT NULL';
+  $where = !empty($options['osm_sync_read_exif']) ? '1=1' : 'i.latitude IS NOT NULL AND i.longitude IS NOT NULL';
   if ($options['cat_id'] > 0)
   {
     $album = (int) $options['cat_id'];
@@ -146,7 +147,8 @@ function osm_sync_public_state($job)
     return null;
   }
   return array_intersect_key($job, array_flip(array(
-    'id', 'total', 'processed', 'matched', 'errors', 'warnings', 'cache_hits', 'done', 'simulate', 'message', 'retry_at',
+    'id', 'total', 'processed', 'matched', 'errors', 'warnings', 'cache_hits', 'exif_found',
+    'done', 'simulate', 'message', 'retry_at',
   )));
 }
 
@@ -191,11 +193,15 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       {
         return array('job' => osm_sync_public_state($job));
       }
+      if (!empty($options['osm_sync_read_exif']) and !function_exists('exif_read_data'))
+      {
+        return array('error' => l10n('OSM_SYNC_EXIF_REQUIRED'));
+      }
       $from = osm_sync_candidates($options);
       list($total, $last_id) = pwg_db_fetch_row(pwg_query('SELECT COUNT(*), COALESCE(MAX(i.id),0)'.$from));
       $job = array(
         'id' => bin2hex(random_bytes(16)), 'options' => $options, 'total' => (int) $total, 'last_id' => (int) $last_id,
-        'cursor' => 0, 'processed' => 0, 'matched' => 0, 'errors' => 0, 'warnings' => 0, 'cache_hits' => 0,
+        'cursor' => 0, 'processed' => 0, 'matched' => 0, 'errors' => 0, 'warnings' => 0, 'cache_hits' => 0, 'exif_found' => 0,
         'simulate' => $options['simulate'], 'done' => (int) $total === 0, 'message' => '',
       );
       pwg_query('DELETE FROM '. $prefixeTable .'osm_geocode_cache WHERE expires_at <= NOW()');
@@ -213,13 +219,27 @@ function osm_sync_control($action, $user_id, $job_id, $options)
     unset($job['retry_at']);
 
     $options = $job['options'];
-    $images = query2array('SELECT i.id,i.latitude,i.longitude'.osm_sync_candidates($options)
+    $read_exif = !empty($options['osm_sync_read_exif']);
+    if ($read_exif and !function_exists('exif_read_data'))
+    {
+      return array('error' => l10n('OSM_SYNC_EXIF_REQUIRED'));
+    }
+    $images = query2array('SELECT i.id,i.path,i.latitude,i.longitude'.osm_sync_candidates($options)
       .' AND i.id > '.(int) $job['cursor'].' AND i.id <= '.(int) $job['last_id'].' ORDER BY i.id LIMIT 10');
     $paused = false;
     foreach ($images as $image)
     {
       $id = (int) $image['id'];
-      $lookup = osm_sync_lookup($endpoint, $image, $options['language']);
+      $missing_gps = $image['latitude'] === null || $image['longitude'] === null;
+      $exif_gps = $read_exif && $missing_gps ? osm_read_exif_gps($image['path']) : null;
+      if ($exif_gps !== null)
+      {
+        $image['latitude'] = $exif_gps->latitude();
+        $image['longitude'] = $exif_gps->longitude();
+      }
+      $lookup = $missing_gps && $exif_gps === null
+        ? array('address' => null, 'cached' => true)
+        : osm_sync_lookup($endpoint, $image, $options['language']);
       $status = $lookup['status'] ?? 200;
       if ($status === 429 or $status === 503)
       {
@@ -231,7 +251,20 @@ function osm_sync_control($action, $user_id, $job_id, $options)
         break;
       }
       $job['message'] = '';
-      if ($lookup['address'] === null)
+      if ($exif_gps !== null)
+      {
+        $job['exif_found'] = ($job['exif_found'] ?? 0) + 1;
+        if (!$job['simulate'])
+        {
+          osm_store_missing_gps($image, $exif_gps);
+        }
+      }
+      if ($missing_gps && $exif_gps === null)
+      {
+        $job['warnings']++;
+        $job['message'] = l10n('OSM_SYNC_NO_EXIF_GPS', $id);
+      }
+      elseif ($lookup['address'] === null)
       {
         $job['errors']++;
         $job['message'] = !empty($lookup['invalid_coordinates'])

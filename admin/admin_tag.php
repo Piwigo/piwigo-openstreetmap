@@ -58,6 +58,7 @@ $defaults = array(
 	'osm_tag_address_country' => false,
 	'osm_tag_address_postcode' => false,
 	'osm_tag_address_country_code' => false,
+	'osm_sync_read_exif' => false,
 	'language' => $default_language,
 );
 $saved_options = safe_unserialize(conf_get_param('osm_tag_sync_options', array()));

@@ -10,6 +10,12 @@
 
 ## Stand und Prüfnachweise
 
+### Ablauf Originaldatei → GPS → Fotokarte → Schlagworte
+
+- Paket auf `rewrite/gps-photo-workflow`, Ausgangscommit `3d575abdc8a23fb6a66708f84bc2ae6db6c11278` aus [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17), der auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) basiert. Der Upload übernimmt Piwigos GPS-EXIF-Import und ergänzt bei fehlenden Koordinaten einen lokalen GPS-Nachleseschritt. Der Admin-Paketlauf liest auf Wunsch fehlende GPS-Daten alter Originale nach. Die Fotokarte verwendet das Piwigo-Ereignis `loc_end_picture` und übernimmt vorhandene Kartenoptionen. Keine neue Datenbankmigration.
+- Lokal mit Piwigo 16.5.0, PHP 8.3.37 und MariaDB 11.4.10 geprüft. JPEG-Dateien mit echten GPS-EXIF-Feldern und eine Datei ohne GPS wurden hochgeladen. Bei der ersten Datei wurde Breitengrad 0 gespeichert und als Marker in der Fotoseite ausgegeben. Bei der zweiten wurde der historische Zustand durch leere GPS-Spalten simuliert. Der Paketlauf las GPS aus dem unveränderten Original nach und die Fotoseite gab danach den Marker an der erwarteten Position aus. Das Foto ohne GPS behielt leere Koordinaten und erhielt keinen Marker oder Adress-Tag.
+- Die Simulation schrieb weder GPS noch Tags. Der Schreiblauf setzte für beide GPS-Fotos die vier gewählten Tags mit gleichem Präfix für Ort, Region, Land und Postleitzahl. Zwei Antworten eines lokalen Adressdienstes wurden im Schreiblauf aus dem Cache wiederverwendet. Kein externer Geocoding- oder Kartenkacheldienst wurde für diese Prüfung benötigt. Browserdarstellung und weitere Themes bleiben offen. Keine Live-Galerie verwendet.
+
 ### R4-Integration vom 30.11.2026
 
 - Arbeitsbranch `rewrite/r4-tag-sync` basiert auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) bei `feb82cd`. Er enthält den abgeglichenen `master` bei `d94758f` und den Paket-/UI-Prototyp aus [#16](https://github.com/lfflr/piwigo-openstreetmap/pull/16) bei `fa58ded`. Geprüfter Integrationscommit: `0af32fe640d998ed1d5469927bb5bbca0df0da47`.

@@ -34,9 +34,9 @@ The checked `master` files (before this branch) include `main.inc.php`, `maintai
 | --- | --- | --- |
 | R0 | Geo foundation implemented in isolation | Rerun the domain tests from a Git checkout. |
 | R1 | Input validation and dormant GPS-write adapter implemented | Verify against the selected Piwigo Core and MariaDB. Integrate the new write path and its callers after acceptance. |
-| R2 | Pending | Photo, album and world-map parity, Leaflet refresh and browser tests. |
+| R2 | Photo GPS and marker path verified locally | Album and world-map parity, Leaflet refresh and browser tests. |
 | R3 | Pending | GPX, saved places and secure batch GPS changes. |
-| R4 | Integrated on a development branch | Confirm browser behavior and large-library performance, define overwrite semantics, and test the dedicated provider and Piwigo 17. |
+| R4 | EXIF import and tag workflow verified locally | Confirm browser behavior and large-library performance, define overwrite semantics, and test the dedicated provider and Piwigo 17. |
 | R5 | Pending | Piwigo 16 and 17 acceptance, large galleries, updates, rollback, translations and ZIP packaging. |
 
 ## Test commands

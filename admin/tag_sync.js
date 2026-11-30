@@ -31,8 +31,8 @@
     progress.max = Math.max(job.total, job.processed, 1);
     progress.value = job.done ? progress.max : job.processed;
     counts.textContent = `${job.processed} / ${job.total}`;
-    for (const field of ['matched', 'cache_hits', 'errors', 'warnings']) {
-      result.querySelector(`[data-count="${field}"]`).textContent = job[field];
+    for (const field of ['matched', 'cache_hits', 'exif_found', 'errors', 'warnings']) {
+      result.querySelector(`[data-count="${field}"]`).textContent = job[field] ?? 0;
     }
     const state = job.done ? 'done' : (running ? 'running' : 'paused');
     status.textContent = [status.dataset[state], job.simulate ? status.dataset.simulate : ''].filter(Boolean).join(' · ');

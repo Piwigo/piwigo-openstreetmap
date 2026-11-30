@@ -120,6 +120,8 @@ add_event_handler('ws_invoke_allowed', 'osm_ws_images_setInfo',
     EVENT_HANDLER_PRIORITY_NEUTRAL, $ws_file);
 add_event_handler('ws_add_methods', 'osm_register_tag_sync_method',
     EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/ws_tag_sync.inc.php');
+add_event_handler('loc_end_add_uploaded_file', 'osm_import_uploaded_gps',
+    EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/exif_gps.php');
 
 
 function osm_blockmanager_apply($mb_arr)

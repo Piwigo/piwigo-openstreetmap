@@ -35,7 +35,9 @@ $conf['osm_geocoding_user_agent'] = 'My Piwigo gallery (contact@example.org)';
 
 The [public OpenStreetMap Nominatim service](https://operations.osmfoundation.org/policies/nominatim/) restricts bulk geocoding and is unavailable to this workflow. Selected photos' GPS coordinates are sent to the configured provider. Only use a provider permitted to receive that data.
 
-In the **Tags** tab, save your preferences or start a sync. The browser runs one batch at a time and shows progress. You can pause after the current batch, close the page, and resume from the stored progress as the same administrator. Clearing progress removes the job record. Tags already written remain on the photos. Simulation leaves photo tags unchanged. Successful address responses are cached for 30 days and reused for the same coordinates, language and endpoint.
+In the **Tags** tab, save your preferences or start a sync. The browser runs one batch at a time and shows progress. You can pause after the current batch, close the page, and resume from the stored progress as the same administrator. Clearing progress removes the job record. Tags already written remain on the photos. Successful address responses are cached for 30 days and reused for the same coordinates, language and endpoint.
+
+New uploads with readable GPS EXIF appear on the photo map when EXIF import and the photo map are enabled. To include older originals, select an album in **Tags** and enable **Read missing GPS coordinates from EXIF in the original files** before starting the sync. This fills missing GPS coordinates, keeps existing coordinate pairs, and reports photos without readable GPS. Simulation leaves both GPS and tags unchanged. Address tags use the saved prefix, language, and selected address fields, and are written when an administrator starts a non-simulated run.
 
 If the provider returns HTTP 429 or 503, the job pauses on the current photo and observes the provider’s `Retry-After` value before it can resume.
 

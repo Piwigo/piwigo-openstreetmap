@@ -71,6 +71,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   <fieldset id="syncSimulation">
     <legend>{'Simulation'|@translate}</legend>
     <ul>
+      <li><label><input type="checkbox" name="osm_sync_read_exif" value="1" {if $sync_options.osm_sync_read_exif}checked="checked"{/if} /> {'OSM_SYNC_READ_EXIF'|translate}</label></li>
       <li><label><input type="checkbox" name="simulate" value="1" {if $sync_options.simulate}checked="checked"{/if} /> {'OSM_SYNC_SIMULATE_HINT'|translate}</label></li>
     </ul>
   </fieldset>
@@ -113,6 +114,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   <ul>
     <li>{'OSM_SYNC_MATCHED'|translate} <span data-count="matched"></span></li>
     <li>{'OSM_SYNC_CACHE_HITS'|translate} <span data-count="cache_hits"></span></li>
+    <li>{'OSM_SYNC_EXIF_FOUND'|translate} <span data-count="exif_found"></span></li>
     <li>{'Warnings'|translate} <span data-count="warnings"></span></li>
     <li>{'Errors'|translate} <span data-count="errors"></span></li>
   </ul>
