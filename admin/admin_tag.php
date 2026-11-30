@@ -213,8 +213,17 @@ if ($run_sync)
 			if (isset($response['address']['city_district']) and $sync_options['osm_tag_address_city_district']) {
 				array_push( $tag_names, $response['address']['city_district'] );
 			}
-			if (isset($response['address']['city']) and $sync_options['osm_tag_address_city']) {
-				array_push( $tag_names, $response['address']['city'] );
+			if ($sync_options['osm_tag_address_city'])
+			{
+				foreach (array('city', 'town', 'village', 'hamlet', 'municipality') as $locality_type)
+				{
+					$locality = $response['address'][$locality_type] ?? null;
+					if (is_string($locality) and trim($locality) !== '')
+					{
+						$tag_names[] = trim($locality);
+						break;
+					}
+				}
 			}
 			if (isset($response['address']['county']) and $sync_options['osm_tag_address_county']) {
 				array_push( $tag_names, $response['address']['county'] );
