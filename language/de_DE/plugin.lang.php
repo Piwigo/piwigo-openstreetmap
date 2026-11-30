@@ -180,6 +180,7 @@ $lang['OSM_SYNC_REQUEST_ERROR'] = 'Die Anfrage ist fehlgeschlagen. Lade die Seit
 $lang['OSM_SYNC_BUSY'] = 'Ein anderer Tag-Abgleich läuft noch. Versuche es gleich erneut.';
 $lang['OSM_SYNC_MATCHED'] = 'Fotos mit passenden Adress-Tags';
 $lang['OSM_SYNC_CACHE_HITS'] = 'Treffer im Zwischenspeicher';
+$lang['OSM_SYNC_INVALID_COORDINATES'] = 'Foto %s hat ungültige Koordinaten.';
 $lang['AUTO_CENTER_HELP'] = 'Die Karte wird automatisch zentriert und gezoomt, um alle Informationen zu enthalten.';
 $lang['CITY'] = 'Stadt';
 $lang['CITY_DISTRICT'] = 'Stadtviertel';

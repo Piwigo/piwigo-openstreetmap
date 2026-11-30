@@ -13,12 +13,16 @@
   let job = null;
   let running = false;
   let pending = true;
+  let retryTimer;
 
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function render() {
+    clearTimeout(retryTimer);
+    const retryDelay = (job?.retry_at ?? 0) * 1000 - Date.now();
     start.disabled = !available || pending || running || Boolean(job && !job.done);
-    resume.disabled = !available || pending || running || !job || job.done;
+    resume.disabled = !available || pending || running || !job || job.done || retryDelay > 0;
+    if (retryDelay > 0) retryTimer = setTimeout(render, retryDelay);
     pause.disabled = !running;
     discard.disabled = pending || running || !job;
     result.hidden = !job;
@@ -36,15 +40,20 @@
 
   async function request(action) {
     const fields = action === 'start' ? new FormData(form) : new FormData();
+    fields.set('method', 'osm.tags.syncChunk');
     fields.set('pwg_token', form.elements.pwg_token.value);
     fields.set('osm_sync_action', action);
     fields.set('osm_sync_job', job?.id ?? '');
     for (let attempt = 0; attempt < 6; attempt++) {
-      const response = await fetch(form.action, { method: 'POST', body: fields });
-      if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+      const response = await fetch(form.dataset.syncUrl, { method: 'POST', body: fields, cache: 'no-store' });
+      if (!response.ok) {
         throw new Error(status.dataset.requestError);
       }
-      const result = await response.json();
+      const envelope = await response.json().catch(() => {
+        throw new Error(status.dataset.requestError);
+      });
+      if (envelope.stat !== 'ok') throw new Error(envelope.message || status.dataset.requestError);
+      const result = envelope.result;
       if (result.error) throw new Error(result.error);
       if (!result.busy) {
         job = result.job;
@@ -92,16 +101,15 @@
   discard.addEventListener('click', async () => {
     pending = true;
     render();
+    let error;
     try {
       await request('discard');
-      render();
-    } catch (error) {
-      message.textContent = error.message;
+    } catch (failure) {
+      error = failure.message;
     } finally {
       pending = false;
-      start.disabled = !available || Boolean(job && !job.done);
-      resume.disabled = !available || !job || job.done;
-      discard.disabled = !job;
+      render();
+      if (error) message.textContent = error;
     }
   });
 

@@ -33,7 +33,7 @@ check_status(ACCESS_ADMINISTRATOR);
 load_language('plugin.lang', OSM_PATH);
 
 // Fetch the template.
-global $template, $user;
+global $template;
 
 require_once OSM_PATH.'include/tag_sync.php';
 
@@ -76,73 +76,25 @@ if (!in_array($sync_options['cat_id'], $album_ids, true))
   $sync_options['cat_id'] = 0;
 }
 
-// Check if tag_groups is present and active
-$query="SELECT COUNT(*) FROM ".PLUGINS_TABLE." WHERE `id`='tag_groups' AND `state`='active';";
-list($tag_groups) = pwg_db_fetch_array( pwg_query($query) );
-if ($tag_groups != 1) {
-        $page['warnings'][] = "To use this feature you need the <a href='http://piwigo.org/ext/extension_view.php?eid=781' target='_blank'>tag_groups plugin</a> to be activate";
+$tag_groups = osm_sync_has_tag_groups();
+if (!$tag_groups)
+{
+  $page['warnings'][] = l10n('OSM_SYNC_TAG_GROUPS_REQUIRED');
 }
-
-$action = $_POST['osm_sync_action'] ?? null;
-$request_error = null;
-if ($action !== null or isset($_POST['osm_tag_save']))
+if (isset($_POST['osm_tag_save']))
 {
   check_pwg_token();
-}
-if ($action === 'start' or isset($_POST['osm_tag_save']))
-{
-  $language = $_POST['language'] ?? null;
-  $prefix = is_string($_POST['osm_taggroup'] ?? null) ? trim(stripslashes($_POST['osm_taggroup'])) : '';
-  $album = filter_var($_POST['cat_id'] ?? '0', FILTER_VALIDATE_INT);
-  if (!is_string($language) or !array_key_exists($language, $languages)
-      or !preg_match('/^[^:\p{C}]{1,100}$/uD', $prefix)
-      or !in_array($album, $album_ids, true))
+  $settings = osm_sync_validate_options($_POST);
+  if ($settings === null)
   {
-    $request_error = l10n('Invalid data');
-    $page['errors'][] = $request_error;
+    $page['errors'][] = l10n('Invalid data');
   }
   else
   {
-    $sync_options['language'] = $language;
-    $sync_options['osm_tag_group'] = $prefix;
-    $sync_options['cat_id'] = $album;
-    foreach ($defaults as $field => $default)
-    {
-      if (is_bool($default))
-      {
-        $sync_options[$field] = isset($_POST[$field]);
-      }
-    }
-    if ($action === null)
-    {
-      conf_update_param('osm_tag_sync_options', $sync_options);
-      $page['infos'][] = l10n('Your configuration settings are saved');
-    }
-  }
-}
-
-if ($action !== null)
-{
-  ignore_user_abort(true);
-  if (!in_array($action, array('start', 'status', 'step', 'discard'), true))
-  {
-    $request_error = l10n('Invalid data');
-  }
-  if ($tag_groups != 1 and in_array($action, array('start', 'step'), true))
-  {
-    $request_error = l10n('OSM_SYNC_TAG_GROUPS_REQUIRED');
-  }
-  $result = $request_error === null
-    ? osm_sync_control($action, (int) $user['id'], $_POST['osm_sync_job'] ?? '', $sync_options)
-    : array('error' => $request_error);
-  if ($action === 'start' and !empty($result['started']))
-  {
+    $sync_options = $settings;
     conf_update_param('osm_tag_sync_options', $sync_options);
+    $page['infos'][] = l10n('Your configuration settings are saved');
   }
-  header('Content-Type: application/json; charset=UTF-8');
-  header('Cache-Control: no-store');
-  echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);
-  exit;
 }
 
 $query = 'SELECT COUNT(*) FROM '.IMAGES_TABLE.' WHERE `latitude` IS NOT NULL and `longitude` IS NOT NULL ';
@@ -164,7 +116,8 @@ $template->assign(
 		'language_options' 		=> $languages,
 		'language_selected'		=> $sync_options['language'],
 		'PWG_TOKEN'			=> get_pwg_token(),
-		'OSM_SYNC_AVAILABLE'		=> $tag_groups == 1 && osm_sync_endpoint() !== null,
+		'OSM_SYNC_AVAILABLE'		=> $tag_groups && osm_sync_endpoint() !== null,
+		'OSM_SYNC_URL' => get_root_url().'ws.php?format=json',
 		'OSM_SYNC_HAS_ENDPOINT'		=> osm_sync_endpoint() !== null,
 	)
 );

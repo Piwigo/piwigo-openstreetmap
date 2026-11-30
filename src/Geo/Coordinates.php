@@ -51,7 +51,7 @@ final class Coordinates
             throw new InvalidArgumentException('Invalid language or precision.');
         }
 
-        return sprintf('%.*f:%.*f:%s', $precision, $this->latitude, $precision, $this->longitude, strtolower(str_replace('_', '-', $language)));
+        return sprintf('%.*F:%.*F:%s', $precision, $this->latitude, $precision, $this->longitude, strtolower(str_replace('_', '-', $language)));
     }
 
     private static function isFiniteNumber($value): bool

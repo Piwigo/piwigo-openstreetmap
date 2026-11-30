@@ -1,34 +1,46 @@
 <?php
 defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 
-function osm_sync_tables()
-{
-  global $prefixeTable;
+require_once dirname(__DIR__).'/src/Geo/Coordinates.php';
+require_once dirname(__DIR__).'/src/Geo/AddressParser.php';
+require_once __DIR__.'/tag_sync_storage.php';
+require_once __DIR__.'/tag_sync_http.php';
 
-  pwg_query('CREATE TABLE IF NOT EXISTS '. $prefixeTable .'osm_sync_jobs (
-    user_id INT UNSIGNED NOT NULL PRIMARY KEY, state MEDIUMTEXT NOT NULL
-  ) ENGINE=InnoDB');
-  pwg_query('CREATE TABLE IF NOT EXISTS '. $prefixeTable .'osm_geocode_cache (
-    cache_key CHAR(64) NOT NULL PRIMARY KEY, address MEDIUMTEXT NOT NULL,
-    expires_at DATETIME NOT NULL, INDEX (expires_at)
-  ) ENGINE=InnoDB');
+use Lfflr\PiwigoOpenStreetMap\Geo\AddressParser;
+use Lfflr\PiwigoOpenStreetMap\Geo\Coordinates;
+
+function osm_sync_boolean_options()
+{
+  return array(
+    'simulate', 'subcats_included', 'osm_tag_address_suburb', 'osm_tag_address_city_district',
+    'osm_tag_address_city', 'osm_tag_address_county', 'osm_tag_address_state', 'osm_tag_address_country',
+    'osm_tag_address_postcode', 'osm_tag_address_country_code',
+  );
 }
 
-function osm_sync_job($user_id)
+function osm_sync_validate_options($input)
 {
-  global $prefixeTable;
-
-  $row = pwg_db_fetch_assoc(pwg_query('SELECT state FROM '. $prefixeTable .'osm_sync_jobs WHERE user_id='.$user_id));
-  return $row ? json_decode($row['state'], true, 512, JSON_THROW_ON_ERROR) : null;
+  $language = $input['language'] ?? null;
+  $prefix = is_string($input['osm_taggroup'] ?? null) ? trim(stripslashes($input['osm_taggroup'])) : '';
+  $album = filter_var($input['cat_id'] ?? '0', FILTER_VALIDATE_INT, array('options' => array('min_range' => 0)));
+  if (!is_string($language) or !array_key_exists($language, get_languages())
+      or !preg_match('/^[^:\p{C}]{1,100}$/uD', $prefix)
+      or $album === false
+      or ($album !== 0 and !pwg_db_fetch_assoc(pwg_query('SELECT id FROM '.CATEGORIES_TABLE.' WHERE id='.$album))))
+  {
+    return null;
+  }
+  $options = array('language' => $language, 'osm_tag_group' => $prefix, 'cat_id' => $album);
+  foreach (osm_sync_boolean_options() as $field)
+  {
+    $options[$field] = filter_var($input[$field] ?? false, FILTER_VALIDATE_BOOLEAN);
+  }
+  return $options;
 }
 
-function osm_sync_save_job($user_id, $job)
+function osm_sync_has_tag_groups()
 {
-  global $prefixeTable;
-
-  $state = pwg_db_real_escape_string(json_encode($job, JSON_THROW_ON_ERROR));
-  pwg_query("INSERT INTO ". $prefixeTable ."osm_sync_jobs (user_id,state) VALUES ($user_id,'$state')
-    ON DUPLICATE KEY UPDATE state=VALUES(state)");
+  return (bool) pwg_db_fetch_assoc(pwg_query("SELECT id FROM ".PLUGINS_TABLE." WHERE id='tag_groups' AND state='active'"));
 }
 
 function osm_sync_candidates($options)
@@ -60,20 +72,28 @@ function osm_sync_endpoint()
   return null;
 }
 
-function osm_sync_lookup($endpoint, $image, $language)
+function osm_sync_lookup($endpoint, $image, $language, ?callable $request = null)
 {
-  global $prefixeTable;
+  global $conf, $prefixeTable;
 
+  try
+  {
+    $coordinates = Coordinates::fromInput($image['latitude'], $image['longitude']);
+    $key = hash('sha256', 'r4:1|'.$endpoint.'|'.$coordinates->cacheKey($language, 6));
+  }
+  catch (InvalidArgumentException $exception)
+  {
+    return array('address' => null, 'cached' => false, 'invalid_coordinates' => true);
+  }
   $parameters = array(
     'format' => 'json',
     'addressdetails' => 1,
     'zoom' => 12,
-    'lat' => $image['latitude'],
-    'lon' => $image['longitude'],
+    'lat' => sprintf('%.6F', $coordinates->latitude()),
+    'lon' => sprintf('%.6F', $coordinates->longitude()),
     'accept-language' => str_replace('_', '-', $language),
   );
   $url = $endpoint.'?'.http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
-  $key = hash('sha256', $url);
   $cache = $prefixeTable.'osm_geocode_cache';
   $row = pwg_db_fetch_assoc(pwg_query("SELECT address FROM $cache WHERE cache_key='$key' AND expires_at > NOW()"));
   if ($row)
@@ -81,91 +101,39 @@ function osm_sync_lookup($endpoint, $image, $language)
     return array('address' => json_decode($row['address'], true), 'cached' => true);
   }
 
-  $timeout = 10;
-  $agent = 'Piwigo OpenStreetMap Tag Sync';
-  $status = 0;
-  $json = false;
-  if (function_exists('curl_init'))
-  {
-    $curl = curl_init($url);
-    curl_setopt_array($curl, array(
-      CURLOPT_RETURNTRANSFER => true, CURLOPT_USERAGENT => $agent,
-      CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => $timeout,
-    ));
-    $json = curl_exec($curl);
-    $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-  }
-  else
-  {
-    $context = stream_context_create(array('http' => array(
-      'timeout' => $timeout, 'user_agent' => $agent, 'header' => 'Connection: close',
-      'ignore_errors' => true, 'follow_location' => 0,
-    )));
-    $stream = @fopen($url, 'rb', false, $context);
-    if ($stream !== false)
-    {
-      $metadata = stream_get_meta_data($stream);
-      if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $metadata['wrapper_data'][0] ?? '', $matches))
-      {
-        $status = (int) $matches[1];
-      }
-      if ($status >= 200 and $status < 300)
-      {
-        $json = @stream_get_contents($stream, 1048577);
-        if (stream_get_meta_data($stream)['timed_out'])
-        {
-          $json = false;
-        }
-      }
-      fclose($stream);
-    }
-  }
+  $agent = $conf['osm_geocoding_user_agent'] ?? 'Piwigo OpenStreetMap Tag Sync';
+  list($status, $json, $retry_after) = ($request ?? 'osm_sync_http_request')($url, $agent);
 
   // The caller holds a site-wide lock, including this delay between outbound requests.
   usleep(1100000);
-  $result = array('cached' => false, 'address' => null);
+  $result = array('cached' => false, 'address' => null, 'status' => $status, 'retry_after' => $retry_after);
   if ($status < 200 or $status >= 300 or $json === false or $json === '')
   {
-    return $result + array('status' => $status);
+    return $result;
   }
 
-  $response = json_decode($json, true);
-  if (!is_array($response) or isset($response['error']) or !is_array($response['address'] ?? null))
+  $address = AddressParser::parseResponse($json);
+  if ($address === null)
   {
-    return $result + array('status' => $status);
+    return $result;
   }
 
-  $address = array_filter($response['address'], 'is_string');
   $encoded = pwg_db_real_escape_string(json_encode($address, JSON_THROW_ON_ERROR));
   pwg_query("INSERT INTO $cache (cache_key,address,expires_at) VALUES ('$key','$encoded',DATE_ADD(NOW(), INTERVAL 30 DAY))
     ON DUPLICATE KEY UPDATE address=VALUES(address), expires_at=VALUES(expires_at)");
   $result['address'] = $address;
-  return $result + array('status' => $status);
+  return $result;
 }
 
 function osm_sync_tag_names($address, $options)
 {
-  $fields = array(
-    'suburb' => array('suburb'), 'city_district' => array('city_district'),
-    'city' => array('city', 'town', 'village', 'hamlet', 'municipality'), 'county' => array('county'),
-    'state' => array('state'), 'country' => array('country'), 'postcode' => array('postcode'),
-    'country_code' => array('country_code'),
-  );
   $names = array();
-  foreach ($fields as $field => $keys)
+  foreach ($address as $field => $name)
   {
-    if (empty($options['osm_tag_address_'.$field]))
+    $option = $field === 'locality' ? 'city' : $field;
+    if (!empty($options['osm_tag_address_'.$option]))
     {
-      continue;
-    }
-    foreach ($keys as $key)
-    {
-      $name = trim($address[$key] ?? '');
-      if ($name !== '')
-      {
-        $names[] = $name;
-        break;
-      }
+      $names[] = $name;
     }
   }
   return array_unique($names);
@@ -178,7 +146,7 @@ function osm_sync_public_state($job)
     return null;
   }
   return array_intersect_key($job, array_flip(array(
-    'id', 'total', 'processed', 'matched', 'errors', 'warnings', 'cache_hits', 'done', 'simulate', 'message',
+    'id', 'total', 'processed', 'matched', 'errors', 'warnings', 'cache_hits', 'done', 'simulate', 'message', 'retry_at',
   )));
 }
 
@@ -186,10 +154,10 @@ function osm_sync_control($action, $user_id, $job_id, $options)
 {
   global $prefixeTable;
 
-  osm_sync_tables();
   if ($action === 'status')
   {
-    return array('job' => osm_sync_public_state(osm_sync_job($user_id)));
+    $job = conf_get_param('osm_tag_sync_schema') ? osm_sync_job($user_id) : null;
+    return array('job' => osm_sync_public_state($job));
   }
   list($database) = pwg_db_fetch_row(pwg_query('SELECT DATABASE()'));
   $lock = 'osm-sync-'.substr(hash('sha256', $database.':'.$prefixeTable), 0, 48);
@@ -200,6 +168,7 @@ function osm_sync_control($action, $user_id, $job_id, $options)
   }
   try
   {
+    osm_sync_migrate();
     $job = osm_sync_job($user_id);
     if ($action === 'discard')
     {
@@ -237,6 +206,11 @@ function osm_sync_control($action, $user_id, $job_id, $options)
     {
       return array('job' => osm_sync_public_state($job));
     }
+    if (($job['retry_at'] ?? 0) > time())
+    {
+      return array('job' => osm_sync_public_state($job), 'paused' => true);
+    }
+    unset($job['retry_at']);
 
     $options = $job['options'];
     $images = query2array('SELECT i.id,i.latitude,i.longitude'.osm_sync_candidates($options)
@@ -250,6 +224,9 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       if ($status === 429 or $status === 503)
       {
         $job['message'] = l10n('OSM_GEOCODING_HTTP_ERROR', $id, $status);
+        $retry = $lookup['retry_after'] ?? '';
+        $seconds = ctype_digit($retry) ? (int) $retry : (strtotime($retry) ?: time() + 30) - time();
+        $job['retry_at'] = time() + max(1, min(3600, $seconds));
         $paused = true;
         break;
       }
@@ -257,11 +234,13 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       if ($lookup['address'] === null)
       {
         $job['errors']++;
-        $job['message'] = ($status === 0)
+        $job['message'] = !empty($lookup['invalid_coordinates'])
+          ? l10n('OSM_SYNC_INVALID_COORDINATES', $id)
+          : (($status === 0)
           ? l10n('OSM_GEOCODING_REQUEST_FAILED', $id)
           : (($status < 200 or $status >= 300)
               ? l10n('OSM_GEOCODING_HTTP_ERROR', $id, $status)
-              : l10n('OSM_GEOCODING_INVALID_RESPONSE', $id));
+              : l10n('OSM_GEOCODING_INVALID_RESPONSE', $id)));
       }
       else
       {

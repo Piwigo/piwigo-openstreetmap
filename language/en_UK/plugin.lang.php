@@ -169,6 +169,7 @@ $lang['OSM_SYNC_REQUEST_ERROR'] = 'The request failed. Reload the page to recove
 $lang['OSM_SYNC_BUSY'] = 'Another tag-sync request is still running. Try again shortly.';
 $lang['OSM_SYNC_MATCHED'] = 'Photos with matching address tags';
 $lang['OSM_SYNC_CACHE_HITS'] = 'Cached lookups';
+$lang['OSM_SYNC_INVALID_COORDINATES'] = 'Photo %s has invalid coordinates.';
 $lang['AUTO_CENTER_HELP'] = 'The map will be automatically centered and zoomed to contain all information.';
 $lang['DISPLAY_GPX_FILE'] = 'Select a GPX file to display on all category description maps';
 

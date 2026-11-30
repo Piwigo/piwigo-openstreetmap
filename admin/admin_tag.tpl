@@ -28,7 +28,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 {/if}
 <p>{'OSM_SYNC_ATTRIBUTION'|translate} <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
 
-<form action="" method="post" id="osm-tag-sync-form">
+<form action="" method="post" id="osm-tag-sync-form" data-sync-url="{$OSM_SYNC_URL|escape:'html'}">
   <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
 
   <fieldset id="tags">

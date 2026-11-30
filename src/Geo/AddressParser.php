@@ -16,14 +16,20 @@ final class AddressParser
      */
     public static function parse(string $json): array
     {
+        return self::parseResponse($json) ?? [];
+    }
+
+    /** @return array<string, string>|null Null indicates an unusable provider response. */
+    public static function parseResponse(string $json): ?array
+    {
         try {
             $data = json_decode($json, true, 32, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            return [];
+            return null;
         }
 
-        if (!is_array($data) || !isset($data['address']) || !is_array($data['address'])) {
-            return [];
+        if (!is_array($data) || isset($data['error']) || !is_array($data['address'] ?? null)) {
+            return null;
         }
 
         $address = $data['address'];

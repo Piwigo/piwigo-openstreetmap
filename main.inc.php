@@ -118,6 +118,8 @@ if (isset($pwg_loaded_plugins['community']))
 $ws_file = OSM_PATH . 'include/ws_functions.inc.php';
 add_event_handler('ws_invoke_allowed', 'osm_ws_images_setInfo',
     EVENT_HANDLER_PRIORITY_NEUTRAL, $ws_file);
+add_event_handler('ws_add_methods', 'osm_register_tag_sync_method',
+    EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/ws_tag_sync.inc.php');
 
 
 function osm_blockmanager_apply($mb_arr)

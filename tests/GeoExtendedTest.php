@@ -72,5 +72,8 @@ checkGeo(AddressParser::parse('invalid json') === [], 'Invalid JSON');
 checkGeo(AddressParser::parse('{"address":null}') === [], 'Null address');
 checkGeo(AddressParser::parse('{"address":{"city":123,"country":false}}') === [], 'Non-string fields ignored');
 checkGeo(AddressParser::parse('{"address":{"city":" ","country":" Germany "}}') === ['country' => 'Germany'], 'Whitespace filtering');
+checkGeo(AddressParser::parseResponse('{"address":[]}') === [], 'Valid empty address is cacheable');
+checkGeo(AddressParser::parseResponse('{"error":"retry","address":{"city":"Ignored"}}') === null, 'Error cannot be cached as an address');
+checkGeo(AddressParser::parseResponse('invalid') === null, 'Malformed response cannot be cached');
 
 echo 'OK: GeoExtendedTest (' . $assertions . ' assertions)' . PHP_EOL;
