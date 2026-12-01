@@ -177,9 +177,23 @@ if ( $tag_groups == 1 and isset($_POST['osm_tag_submit']) )
 			if (isset($response['address']['city_district']) and $sync_options['osm_tag_address_city_district']) {
 				array_push( $tag_names, $response['address']['city_district'] );
 			}
-			if (isset($response['address']['city']) and $sync_options['osm_tag_address_city']) {
-				array_push( $tag_names, $response['address']['city'] );
+			//if (isset($response['address']['city']) and $sync_options['osm_tag_address_city']) {
+			//	array_push( $tag_names, $response['address']['city'] );
+			//}
+			// Get the most appropriate settlement name
+			$city = null;
+
+			foreach (['city', 'town', 'village'] as $key) {
+				if (!empty($response['address'][$key])) {
+					$city = $response['address'][$key];
+					break;
+				}
 			}
+
+			if ($city !== null && $sync_options['osm_tag_address_city']) {
+				array_push($tag_names, $city);
+			}
+
 			if (isset($response['address']['county']) and $sync_options['osm_tag_address_county']) {
 				array_push( $tag_names, $response['address']['county'] );
 			}
