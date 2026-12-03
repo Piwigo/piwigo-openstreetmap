@@ -22,7 +22,7 @@
     const retryDelay = (job?.retry_at ?? 0) * 1000 - Date.now();
     start.disabled = !available || pending || running || Boolean(job && !job.done);
     resume.disabled = !available || pending || running || !job || job.done || retryDelay > 0;
-    if (retryDelay > 0) retryTimer = setTimeout(render, retryDelay);
+    if (retryDelay > 0) retryTimer = setTimeout(render, Math.min(retryDelay, 2147483647));
     pause.disabled = !running;
     discard.disabled = pending || running || !job;
     result.hidden = !job;

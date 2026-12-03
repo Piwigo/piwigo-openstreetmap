@@ -12,6 +12,12 @@
 
 ## Stand und Prüfnachweise
 
+### Tag-Sync bei HTTP 429 und 503 auf Piwigo 16.5.0 · 03.12.2026
+
+Der lokale Adressdienst beantwortete Foto 2 von 4 zunächst mit 429 und sechs Sekunden Retry-After, Foto 3 mit 503 und einer absoluten GMT-Frist. Jeweils zwei vorzeitige Fortsetzungsversuche behielten Job-ID, Fortschritt, Tag-Zuordnungen und Cache bei. Beim Dienst ging dabei keine Anfrage ein. Nach Freigabe wurde dasselbe Foto erneut angefragt. Die gemessenen Abstände betrugen 7,319 Sekunden bei geforderten 6 Sekunden und 6,532 Sekunden bei einer Restfrist von 6,307 Sekunden. Alle vier Fotos erhielten ihre vier erwarteten Tags. Ein weiterer Schreiblauf verwendete vier Cache-Treffer und behielt die 16 Zuordnungen bei.
+
+Der erste Test einer zweistündigen 503-Frist deckte eine Kürzung auf eine Stunde auf. Der Schreibadapter übernimmt jetzt die vollständige Frist. Die JavaScript-Anzeige prüft lange Wartezeiten in vom Browser unterstützten Timer-Intervallen. Für die zweistündige Frist wurden der gespeicherte Freigabezeitpunkt und ein gesperrter Sofortversuch geprüft. Danach wurde dieser Testjob verworfen. Die kurzen Fristen wurden bis zur erfolgreichen Fortsetzung durchlaufen. Testdaten bereinigt, temporäre Dienste gestoppt. Lokales Protokoll unter `logs/release-retry-after.json` in der Release-Kopie.
+
 ### Tag-Sync mit 512 unterschiedlichen Positionen · 03.12.2026
 
 Auf der separaten Piwigo-16.5.0-Kopie liefen zwei vollständige Schreibjobs mit 512 künstlichen Fotoeinträgen, einem gemeinsamen Test-JPEG und 512 verschiedenen GPS-Paaren. Gemessen wurde vom Jobstart bis zum Abschluss der letzten Webservice-Anfrage. Der ausschließlich lokale Adressdienst zählte Anfragen pro Position unabhängig vom Cache-Zähler des Plugins.

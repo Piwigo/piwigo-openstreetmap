@@ -278,8 +278,16 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       {
         $job['message'] = l10n('OSM_GEOCODING_HTTP_ERROR', $id, $status);
         $retry = $lookup['retry_after'] ?? '';
-        $seconds = ctype_digit($retry) ? (int) $retry : (strtotime($retry) ?: time() + 30) - time();
-        $job['retry_at'] = time() + max(1, min(3600, $seconds));
+        $now = time();
+        if (ctype_digit($retry))
+        {
+          $job['retry_at'] = $now + max(1, min(PHP_INT_MAX - $now, (int) $retry));
+        }
+        else
+        {
+          $deadline = strtotime($retry);
+          $job['retry_at'] = $deadline === false ? $now + 30 : max($now + 1, $deadline);
+        }
         $paused = true;
         break;
       }
