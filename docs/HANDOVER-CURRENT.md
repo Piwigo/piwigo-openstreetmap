@@ -12,6 +12,19 @@
 
 ## Stand und Prüfnachweise
 
+### Release-Abnahme der vier Kartenbereiche auf Piwigo 16.5.0 · 03.12.2026
+
+Die separate Release-Kopie verwendete den Plugin-Dateistand von `d01b1cd` (identischer Git-Dateibaum wie `dad0b46` in Draft-PR #18). Chrome öffnete die Kartenansicht als Gast und als regulärer Benutzer mit Gruppenfreigabe und Sichtbarkeitsstufe 8. In beiden Sitzungen wurden alle vier Bereiche über die Kartenlinks aufgerufen. Die Karte zeigte Marker, GPX-Linien und lokal bereitgestellte Kacheln. Die im Browser geladenen Testfotos stimmten in jeder Ansicht namentlich mit der erwarteten Auswahl überein.
+
+| Bereich | Gast: Testfotos / GPX-Spuren | Angemeldeter Benutzer: Testfotos / GPX-Spuren |
+| --- | ---: | ---: |
+| Aktuelle Auswahl (Schnittmenge zweier Alben) | 1 / 1 | 2 / 2 |
+| Aktuelles Album | 3 / 3 | 4 / 4 |
+| Überalbum mit Unteralben | 5 / 5 | 7 / 7 |
+| Alle sichtbaren Fotos | 6 / 7 | 8 / 9 |
+
+Die Zahlen beziehen sich ausschließlich auf die künstlichen Testdaten. Ein Album enthielt nur eine Spur. Mehrfach zugeordnete Fotos wurden pro Bereich einmal geliefert. Fotos ohne GPS erhielten keinen Marker. Chrome bestätigte auch das Aus- und Einblenden der Spuren. Separate Abfragen der Foto- und GPX-Daten prüften direkte Benutzerfreigaben, Gruppenfreigaben und deren Entzug in derselben Sitzung. Fotos und Spuren gesperrter Alben blieben für unberechtigte Benutzer verborgen. Testkonten, Testgruppe, Alben und Testmedien wurden entfernt. Beide temporären Dienste wurden gestoppt. Lokales Zahlenprotokoll in der Release-Kopie unter `logs/browser-scopes16.json`.
+
 ### Verlustfreies GPS-Schreiben für die Olympus E-M1 · 03.12.2026
 
 Der Schreibadapter bearbeitet das GPS-Verzeichnis eines unterstützten E-M1-JPEGs an seiner bestehenden Position. Vor der ersten Vergabe prüft er, ob die benötigten Bytes frei und mit null belegt sind. Eine unbekannte oder überlappende Struktur bricht den Schreibvorgang in der Arbeitskopie ab. Die Prüfung gilt für das Modell E-M1.
