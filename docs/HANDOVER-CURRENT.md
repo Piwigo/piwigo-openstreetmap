@@ -12,6 +12,17 @@
 
 ## Stand und Prüfnachweise
 
+### Lasttest für den Tag-Sync auf Piwigo 16.5.0 · 03.12.2026
+
+Zwei vollständige Schreibläufe über den lokalen Piwigo-Webservice verarbeiteten jeweils 30.016 synthetische Fotoeinträge in einem privaten Testalbum. Die Einträge verwendeten ein gemeinsames Test-JPEG und 32 gleichmäßig verteilte GPS-Positionen. Für jede Position lieferte ein lokaler Adressdienst Ort, Region, Land und Postleitzahl. Gemessen wurde vom Jobstart bis zum Abschluss des letzten Pakets, einschließlich Datenbankzugriffen und der regulären Wartezeit bei Adressabfragen. Anlage, Kontrolle und Bereinigung der Testdaten lagen außerhalb des Messintervalls.
+
+| Schreiblauf | Laufzeit | Pakete | Cache-Treffer | Adressabfragen |
+| --- | ---: | ---: | ---: | ---: |
+| Leerer Adresscache, erste Tag-Vergabe | 614,801 s | 3.031 | 29.984 (99,89 %) | 32 |
+| Gefüllter Cache, vorhandene Zuordnungen | 359,173 s | 3.002 | 30.016 (100 %) | 0 |
+
+Beide Läufe endeten ohne Warnungen, Fehler oder HTTP-Timeouts. Die Datenbankprüfung bestätigte nach jedem Lauf vier richtige Tags pro Foto, insgesamt 120.064 Zuordnungen zu 69 verschiedenen Tags. Der zweite Lauf verwendete vorhandene Zuordnungen und Adressen. Beide Faktoren tragen zum Laufzeitunterschied bei. Das Szenario misst eine Bibliothek mit häufig wiederkehrenden Positionen. Die ursprünglichen Fotos, Alben, Tag-Einträge und Zuordnungen wurden nach der Bereinigung abgeglichen. Maschinenlesbares Protokoll in der Release-Kopie unter `logs/release-tags-30016.json`.
+
 ### Release-Abnahme für GPS und Adress-Tags auf Piwigo 16.5.0 · 03.12.2026
 
 Geprüft wurde der Dateistand von `dad0b46` in der separaten Release-Kopie mit künstlichen JPEGs. Die Sammelaktion schrieb zwei Positionen am Äquator. Zwei weitere Fotos mit GPS in Piwigo beziehungsweise ausschließlich im Original blieben bytegleich. Die Einzelkorrektur im Fotoeditor wurde durch Rücklesen aus dem JPEG und der Datenbank bestätigt.
