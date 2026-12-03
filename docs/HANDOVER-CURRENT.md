@@ -12,6 +12,22 @@
 
 ## Stand und Prüfnachweise
 
+### Plugin-Update und Rückkehr zur Vorversion auf Piwigo 16.5.0 · 03.12.2026
+
+Ausgangspunkt war der aktive Legacy-Stand `d218b73` (Branch `base/piwigo-16.b`). Eine temporäre Kopie des Webroots und des gestoppten MariaDB-Datenverzeichnisses der Release-Testgalerie erhielt zwei hierarchisch verknüpfte Orte sowie zwei zusätzliche Fotodatensätze, einen am Äquator und einen ohne GPS. Ein Loopback-Paketdienst lieferte Git-Archive der beiden Quellstände. Piwigos eigener Erweiterungsmanager (`pwg.extensions.update`) aktualisierte auf `07e4812` und spielte anschließend das Legacy-Paket wieder ein. Alle drei Stände meldeten das Plugin als aktiv. Die GPS-Schreib- und Tag-Sync-Methoden waren nur im Rewrite registriert.
+
+| Verglichener Bestand | Vor Update | Nach Update | Nach Rückkehr |
+| --- | ---: | ---: | ---: |
+| Gespeicherte Plugin-Einstellungen (Konfigurationszeilen) | 2 | bytegleich | bytegleich |
+| Gespeicherte Orte inkl. ID, Name, Koordinaten und Eltern-ID | 2 | identisch | identisch |
+| Foto-IDs mit GPS-Werten einschließlich NULL | 14 | identisch | identisch |
+| Native Piwigo-Tags / Foto-Tag-Zuordnungen | 8 / 29 | identisch | identisch |
+| Vorhandene Originaldateien (SHA-256) | 12 | bytegleich | bytegleich |
+
+**Dateibestand beim Versionswechsel.** Alle im Zielpaket enthaltenen Dateien entsprachen dem jeweiligen Archiv. Piwigo entpackt über den vorhandenen Ordner. Beim Update blieb die frühere Datei `include/ws_functions.inc.php` liegen, beim Zurückspielen des alten Pakets blieben 37 zusätzliche Dateien. Für eine dateigenaue Rückkehr wurde das Plugin deaktiviert, nur der Plugin-Ordner vollständig durch die gesicherte Vorversion ersetzt und das Plugin erneut aktiviert. Ergebnis: null zusätzliche Dateien, alle Datenvergleiche erneut bestanden. Eine Deinstallation würde die Löschroutine des Plugins aufrufen und ist kein Schritt dieser Rückkehr.
+
+Beide Quellstände tragen `Version: auto`. Die Prüfung deckt den ausdrücklich ausgelösten lokalen Paketwechsel ab. Automatische Update-Erkennung und das spätere Veröffentlichungspaket bleiben separat abzunehmen. Temporäre Kopie und Testdaten entfernt, Prüfserver beendet. Lokales Protokoll: `logs/plugin-update-rollback.json`.
+
 ### Retry-After nach Abmeldung und erneuter Anmeldung · 03.12.2026
 
 In der separaten Piwigo-16.5.0-Kopie pausierte derselbe Schreibjob bei Foto 2 mit HTTP 429 und bei Foto 3 mit HTTP 503. Bei jeder Pause meldete sich der Testadministrator über Piwigos Sitzungs-API ab. Piwigo bestätigte den Gaststatus und wies den Fortsetzungsversuch ab. Anschließend meldete sich dasselbe Konto mit leerem Cookie-Speicher an und erhielt einen neuen Sitzungstoken. Job-ID, Fortschritt, bisherige Zuordnungen und ursprünglicher Freigabezeitpunkt blieben erhalten. Je zwei verfrühte Fortsetzungsversuche lösten keine Anfrage an den lokalen Adressdienst aus.
