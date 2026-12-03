@@ -12,6 +12,12 @@
 
 ## Stand und Prüfnachweise
 
+### Retry-After nach Neuladen der Tag-Sync-Seite · 03.12.2026
+
+Chrome lud die Tag-Sync-Seite in der separaten Piwigo-16.5.0-Kopie während zweier Pausen desselben Schreibjobs neu. Bei 429 (Sekundenangabe) erschien wieder der Stand 1/4, bei 503 (HTTP-Datum) der Stand 2/4. Job-ID und Freigabezeitpunkt stimmten vor und nach jedem Neuladen überein. Ein Klick auf die gesperrte Fortsetzen-Schaltfläche löste keinen Arbeitsschritt aus. Die Schaltfläche wurde bei Fristablauf ohne weiteres Neuladen bedienbar.
+
+Nach dem Klick auf Fortsetzen erhielt der lokale Adressdienst die nächste Anfrage für das jeweils wartende Foto. Bei 429 vergingen 7,230 Sekunden bei geforderten 6 Sekunden, bei 503 waren es 6,706 Sekunden bei einer Restfrist von 6,467 Sekunden. Die vier künstlichen Fotos hatten am Ende jeweils ihre vier erwarteten Adress-Tags. Ein Wiederholungslauf verwendete vier Cache-Treffer und beließ es bei 16 Zuordnungen. Testdaten bereinigt, temporäre Dienste gestoppt. Lokales Protokoll unter `logs/release-retry-reload.json`.
+
 ### Tag-Sync bei HTTP 429 und 503 auf Piwigo 16.5.0 · 03.12.2026
 
 Der lokale Adressdienst beantwortete Foto 2 von 4 zunächst mit 429 und sechs Sekunden Retry-After, Foto 3 mit 503 und einer absoluten GMT-Frist. Jeweils zwei vorzeitige Fortsetzungsversuche behielten Job-ID, Fortschritt, Tag-Zuordnungen und Cache bei. Beim Dienst ging dabei keine Anfrage ein. Nach Freigabe wurde dasselbe Foto erneut angefragt. Die gemessenen Abstände betrugen 7,319 Sekunden bei geforderten 6 Sekunden und 6,532 Sekunden bei einer Restfrist von 6,307 Sekunden. Alle vier Fotos erhielten ihre vier erwarteten Tags. Ein weiterer Schreiblauf verwendete vier Cache-Treffer und behielt die 16 Zuordnungen bei.
