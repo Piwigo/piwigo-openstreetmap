@@ -12,6 +12,17 @@
 
 ## Stand und Prüfnachweise
 
+### Tag-Sync mit 512 unterschiedlichen Positionen · 03.12.2026
+
+Auf der separaten Piwigo-16.5.0-Kopie liefen zwei vollständige Schreibjobs mit 512 künstlichen Fotoeinträgen, einem gemeinsamen Test-JPEG und 512 verschiedenen GPS-Paaren. Gemessen wurde vom Jobstart bis zum Abschluss der letzten Webservice-Anfrage. Der ausschließlich lokale Adressdienst zählte Anfragen pro Position unabhängig vom Cache-Zähler des Plugins.
+
+| Schreiblauf | Laufzeit | Pakete | Cache-Treffer | Adressabfragen |
+| --- | ---: | ---: | ---: | ---: |
+| Leerer Cache und erste Vergabe | 635,469 s | 512 | 0 von 512 | 512 |
+| Wiederholung mit bestehenden Zuordnungen | 6,920 s | 52 | 512 von 512 | 0 |
+
+Jede Position wurde genau einmal abgefragt. Vier korrekte Tags pro Foto ergaben 2.048 Zuordnungen zu 1.029 verschiedenen Tags. Der Wiederholungslauf erzeugte keine Duplikate. Bei Cache-Fehltreffern wartet der Sync pro Anfrage regulär 1,1 Sekunden. Die Laufzeit umfasst außerdem unterschiedliche Schreibarbeit und Paketanzahl. Beide gemessenen Jobs endeten ohne Warnungen, Fehler oder Timeouts. Ein vorangegangener, durch Windows-Speichermangel abgebrochener Versuch wurde bereinigt und von der Messung ausgeschlossen. Ursprüngliche Fotos, Alben und Tag-Zuordnungen wurden nach der Bereinigung abgeglichen. Lokales Messprotokoll in der Release-Kopie unter `logs/release-unique512.json`.
+
 ### Lasttest für den Tag-Sync auf Piwigo 16.5.0 · 03.12.2026
 
 Zwei vollständige Schreibläufe über den lokalen Piwigo-Webservice verarbeiteten jeweils 30.016 synthetische Fotoeinträge in einem privaten Testalbum. Die Einträge verwendeten ein gemeinsames Test-JPEG und 32 gleichmäßig verteilte GPS-Positionen. Für jede Position lieferte ein lokaler Adressdienst Ort, Region, Land und Postleitzahl. Gemessen wurde vom Jobstart bis zum Abschluss des letzten Pakets, einschließlich Datenbankzugriffen und der regulären Wartezeit bei Adressabfragen. Anlage, Kontrolle und Bereinigung der Testdaten lagen außerhalb des Messintervalls.
