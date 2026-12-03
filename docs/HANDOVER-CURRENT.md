@@ -1,16 +1,22 @@
 # Aktuelle Übergabe für den gemeinsamen Entwicklungschat
 
-**Stand:** Lokale Fortsetzung von PR #18
+**Stand:** Release-Abnahme des Rewrite aus PR #18
 
 **Entwicklungsrepository:** [lfflr/piwigo-openstreetmap](https://github.com/lfflr/piwigo-openstreetmap)
 
 **Aktiver Branch:** `rewrite/gps-photo-workflow` · [Draft-PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18)
 
-**Ausgangscommit:** `60b0081`. Der Checkout war zu Beginn sauber. Die lokale Fortsetzung baut über [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) auf. Alle drei PRs waren auf GitHub als Draft gekennzeichnet. Die [GitHub-Syntaxprüfung für `60b0081`](https://github.com/lfflr/piwigo-openstreetmap/actions/runs/46427675666) war erfolgreich. Die neuen Änderungen liegen im lokalen Checkout.
+**Ausgangscommit:** `60b0081`. Der Checkout war zu Beginn sauber. Die lokale Fortsetzung baut über [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) auf. Alle drei PRs waren auf GitHub als Draft gekennzeichnet. Die [GitHub-Syntaxprüfung für `60b0081`](https://github.com/lfflr/piwigo-openstreetmap/actions/runs/46427675666) war erfolgreich. Der geprüfte Rewrite-Dateistand ist als `dad0b46` im Draft-PR gesichert. Die lokale Release-Kopie verwendet denselben Dateibaum unter der Prüfmarke `release-check/16.5.0-d01b1cd`.
 
 **Fork-Ursprung:** [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap)
 
 ## Stand und Prüfnachweise
+
+### Release-Abnahme für GPS und Adress-Tags auf Piwigo 16.5.0 · 03.12.2026
+
+Geprüft wurde der Dateistand von `dad0b46` in der separaten Release-Kopie mit künstlichen JPEGs. Die Sammelaktion schrieb zwei Positionen am Äquator. Zwei weitere Fotos mit GPS in Piwigo beziehungsweise ausschließlich im Original blieben bytegleich. Die Einzelkorrektur im Fotoeditor wurde durch Rücklesen aus dem JPEG und der Datenbank bestätigt.
+
+In Chrome wurden Präfix, Deutsch und vier Adressfelder gewählt. Tag Groups war deaktiviert und sein Plugin-Verzeichnis für den Prüflauf entfernt. Die Simulation bearbeitete drei Fotos und ließ Tag-Einträge, Zuordnungen und Herkunftsdaten unverändert. Der Schreiblauf erzeugte zwölf Adresszuordnungen zu acht verschiedenen Piwigo-Tags. Alle fünf manuellen Zuordnungen blieben erhalten. Ein weiterer Lauf änderte keine Zuordnung. Beide synthetischen Adressen kamen ausschließlich vom Loopback-Dienst. Testdaten bereinigt, Einstellungen und Plugin-Zustand wiederhergestellt, temporäre Dienste gestoppt. Lokales Protokoll unter `logs/release-gps-tag-sync.json` in der Release-Kopie.
 
 ### Release-Abnahme der vier Kartenbereiche auf Piwigo 16.5.0 · 03.12.2026
 

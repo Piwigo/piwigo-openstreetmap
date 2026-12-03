@@ -1,9 +1,9 @@
 # Next-generation rewrite – work in progress
 
 **Repository:** https://github.com/lfflr/piwigo-openstreetmap  
-**Active checkout:** `rewrite/gps-photo-workflow` at base `60b0081` with local changes.
+**Active checkout:** `rewrite/gps-photo-workflow` with tested code snapshot `dad0b46` (same tree as local test reference `d01b1cd`).
 
-**Status:** [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) builds on [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The local continuation adds the overview map and per-album compact map. Piwigo 16.5.0 acceptance evidence is recorded in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md).
+**Status:** [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) builds on [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The branch includes the overview, compact album map, GPS writing to original JPEGs and native Piwigo address tags. Piwigo 16.5.0 acceptance evidence is recorded in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md).
 
 ## Scope and invariants
 
@@ -38,7 +38,7 @@ The checked `master` files (before this branch) include `main.inc.php`, `maintai
 | R2 | Photo map, scoped overview and per-album compact map verified locally. Viewport loading with at most 1,000 markers per response was verified against 37,104 synthetic photo records, including guest and authenticated visibility checks. All four scopes and GPX authorization were verified in a gallery upgraded to Piwigo 17.0.0beta1. | Measure viewport response times across larger album hierarchies. Verify additional themes and provider compatibility. |
 | R3 | Saved-place assignment and permission-aware GPX overlays verified locally. Existing GPS values and saved places survived an upgrade from Piwigo 16.5.0 to 17.0.0beta1. | Repeat the upgrade and data comparison with stable Piwigo 17. |
 | R4 | EXIF import, simulation, and tag writes verified in the local browser. Prefix and language persistence, simulation, and tag writes were confirmed on an upgrade to Piwigo 17.0.0beta1 using a local mock address provider. The sync uses Piwigo’s built-in tags, with prefix preservation and reuse of existing tags verified without Tag Groups. Address changes replace only assignments created and tracked by the sync. | Verify large-library performance and test the dedicated provider and stable Piwigo 17. |
-| R5 | Pending | Piwigo 16 and 17 acceptance, large galleries, updates, rollback, translations and ZIP packaging. |
+| R5 | In progress. The separate Piwigo 16.5.0 copy passed the four browser map scopes, batch GPS, explicit photo-editor correction, tag simulation and tag writes without Tag Groups. | Extend release coverage to stable Piwigo 17, large-library tag sync, updates, rollback, translations and ZIP packaging. |
 
 ## Test commands
 

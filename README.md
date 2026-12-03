@@ -5,24 +5,23 @@ OpenStreetMap integration for the [Piwigo](https://piwigo.org/) photo gallery. D
 **Development repository:** [lfflr/piwigo-openstreetmap](https://github.com/lfflr/piwigo-openstreetmap)  
 **Fork source / upstream:** [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap)
 
-This repository is used for further development. The Piwigo upstream repository records the fork's source; day-to-day development proceeds independently here. No compatibility or security fixes should be assumed completed solely because this repository exists.
+## Rewrite status and local installation
 
-## Installation
+The rewrite is in release acceptance. Its development branch is `rewrite/gps-photo-workflow` and its Piwigo plugin ID is `piwigo-openstreetmap`. The current development package is tracked in [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18).
 
-Place the plugin in `<piwigo-root>/plugins/piwigo-openstreetmap/`. The folder name must be exactly `piwigo-openstreetmap`.
-
-To clone this development repository:
+For an isolated test gallery, run the following command from its `plugins` directory and activate OpenStreetMap in Piwigo administration.
 
 ```bash
-cd <piwigo-root>/plugins
-git clone https://github.com/lfflr/piwigo-openstreetmap.git
+git clone --branch rewrite/gps-photo-workflow https://github.com/lfflr/piwigo-openstreetmap.git piwigo-openstreetmap
 ```
 
-Or obtain a ZIP of a verified release from this repository and ensure the extracted top-level folder is named `piwigo-openstreetmap`. Activate the plugin in Piwigo's administration panel. **Do not install untested development branches into production.**
+## Maps and GPS editing
 
-## Usage
+The photo page displays the GPS marker and, when available, the address from the local geocoding cache. The overview loads markers for the visible map area. Choose the current selection, current album, parent album or all visible photos. Photo and GPX visibility follows the viewer’s album access and privacy level.
 
-Geotagged photos can be displayed on photo maps. The plugin also includes album/world maps, GPX functionality, place presets, batch geotagging and reverse geocoding that writes prefixed tags using Piwigo's built-in tag management.
+To locate photos from a camera without GPS, save a named place with its coordinates, select the photos in the Batch Manager, choose **OSM GeoTag** and apply the place. Each eligible JPEG gets a one-time copy of the position in its original EXIF metadata and in Piwigo. The batch skips photos with coordinates already recorded in either location. To correct an existing position, open the individual photo editor and explicitly enable GPS correction.
+
+Writing requires writable local JPEG originals and ExifTool accessible to the PHP process. The default executable is `exiftool`. An installation outside the search path can set `$conf['osm_exiftool']` to the absolute executable path in Piwigo’s local configuration.
 
 ### Address tag synchronization
 
@@ -39,13 +38,13 @@ In the **Tags** tab, save your preferences or start a sync. The browser runs one
 
 New uploads with readable GPS EXIF appear on the photo map when EXIF import and the photo map are enabled. To include older originals, select an album in **Tags** and enable **Read missing GPS coordinates from EXIF in the original files** before starting the sync. This fills missing GPS coordinates, keeps existing coordinate pairs, and reports photos without readable GPS. Simulation leaves both GPS and tags unchanged. Address tags use the saved prefix, language, and selected address fields, and are written when an administrator starts a non-simulated run.
 
+Tag Groups is optional. For example, with prefix `Geo`, an address in Dangast can produce the ordinary Piwigo tag `Geo:Dangast`. Select the fields you need, such as locality, region, country or postal code. Repeating the sync reuses existing tags. A changed address replaces obsolete assignments created and tracked by the sync. After both coordinates are cleared, the next write run removes its tracked address assignments. Manual assignments are preserved.
+
 If the provider returns HTTP 429 or 503, the job pauses on the current photo and observes the provider’s `Retry-After` value before it can resume.
 
 ## Development and documentation
 
-See [Development handover](docs/DEVELOPMENT-HANDOVER.md) for the existing static-code-analysis findings, outstanding security and functional issues, test plan, and proposed development stages.
-
-Development branches and pull requests should target this repository's `master` branch. Review and test the current code in this repository before making changes; an upstream comparison is optional, not a prerequisite. The handover is an assessment, **not** evidence of executed tests or corrected vulnerabilities.
+The [current handover](docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. Piwigo 16.5.0 release acceptance is in progress. Piwigo 17 upgrade evidence currently covers 17.0.0beta1.
 
 Project issues: [lfflr/piwigo-openstreetmap/issues](https://github.com/lfflr/piwigo-openstreetmap/issues).  
 Original documentation: [upstream wiki](https://github.com/Piwigo/piwigo-openstreetmap/wiki).  
