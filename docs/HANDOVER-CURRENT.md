@@ -12,6 +12,12 @@
 
 ## Stand und Prüfnachweise
 
+### Retry-After nach Abmeldung und erneuter Anmeldung · 03.12.2026
+
+In der separaten Piwigo-16.5.0-Kopie pausierte derselbe Schreibjob bei Foto 2 mit HTTP 429 und bei Foto 3 mit HTTP 503. Bei jeder Pause meldete sich der Testadministrator über Piwigos Sitzungs-API ab. Piwigo bestätigte den Gaststatus und wies den Fortsetzungsversuch ab. Anschließend meldete sich dasselbe Konto mit leerem Cookie-Speicher an und erhielt einen neuen Sitzungstoken. Job-ID, Fortschritt, bisherige Zuordnungen und ursprünglicher Freigabezeitpunkt blieben erhalten. Je zwei verfrühte Fortsetzungsversuche lösten keine Anfrage an den lokalen Adressdienst aus.
+
+Mit 429 und zehn Sekunden Wartezeit wurde das betroffene Foto nach 10,366 Sekunden erneut angefragt. Mit 503 und HTTP-Datum waren es 10,407 Sekunden bei einer Restfrist von 10,130 Sekunden. Die vier künstlichen Fotos erhielten jeweils ihre vier erwarteten Adress-Tags. Ein Wiederholungslauf verwendete vier Cache-Treffer und behielt die 16 Zuordnungen bei. Testdaten bereinigt und temporäre Dienste gestoppt. Lokales Protokoll unter `logs/release-retry-relogin.json`.
+
 ### Retry-After nach Neuladen der Tag-Sync-Seite · 03.12.2026
 
 Chrome lud die Tag-Sync-Seite in der separaten Piwigo-16.5.0-Kopie während zweier Pausen desselben Schreibjobs neu. Bei 429 (Sekundenangabe) erschien wieder der Stand 1/4, bei 503 (HTTP-Datum) der Stand 2/4. Job-ID und Freigabezeitpunkt stimmten vor und nach jedem Neuladen überein. Ein Klick auf die gesperrte Fortsetzen-Schaltfläche löste keinen Arbeitsschritt aus. Die Schaltfläche wurde bei Fristablauf ohne weiteres Neuladen bedienbar.
