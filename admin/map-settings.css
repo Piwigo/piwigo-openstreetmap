@@ -1,0 +1,87 @@
+#osm-map-settings {
+  --osm-settings-border: color-mix(in srgb, currentColor 24%, transparent);
+  max-width: 64rem;
+  margin: 1.25rem auto;
+  text-align: start;
+}
+
+#osm-map-settings .osm-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+}
+
+#osm-map-settings .osm-settings-card,
+#osm-map-settings .osm-settings-tools {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: .85rem 1rem 1.1rem;
+  border: 1px solid var(--osm-settings-border, currentColor);
+  border-radius: .65rem;
+}
+
+#osm-map-settings legend,
+#osm-map-settings summary {
+  font-weight: bold;
+}
+
+#osm-map-settings .osm-settings-provider {
+  grid-column: 1 / -1;
+}
+
+#osm-map-settings .osm-settings-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+
+#osm-map-settings label {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  margin: .55rem 0;
+}
+
+#osm-map-settings .osm-settings-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+}
+
+#osm-map-settings label input:not([type="checkbox"]),
+#osm-map-settings select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+#osm-map-settings small {
+  display: block;
+  margin-top: .25rem;
+}
+
+#osm-map-settings .osm-settings-tools {
+  margin-top: 1rem;
+}
+
+#osm-map-settings .osm-settings-tools .osm-settings-grid {
+  margin-top: .75rem;
+}
+
+#osm-map-settings summary {
+  cursor: pointer;
+}
+
+#osm-map-settings .osm-settings-actions {
+  margin: 1rem 0 0;
+}
+
+@supports selector(form:has(select)) {
+  #osm-map-settings:not(:has(#osm_baselayer option[value="custom"]:checked)) .osm-custom-tiles,
+  #osm-map-settings:not(:has(#osm-banner-mode option[value="selected"]:checked)) .osm-banner-selection {
+    display: none;
+  }
+}

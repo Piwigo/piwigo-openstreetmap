@@ -219,7 +219,7 @@ EOF;
 
     // delete table
     pwg_query('DROP TABLE `'. $this->table .'`;');
-    pwg_query('DROP TABLE IF EXISTS '.$prefixeTable.'osm_sync_jobs, '.$prefixeTable.'osm_geocode_cache');
+    pwg_query('DROP TABLE IF EXISTS '.$prefixeTable.'osm_sync_jobs, '.$prefixeTable.'osm_geocode_cache, '.$prefixeTable.'osm_sync_owned_tags');
 
     if (conf_get_param('osm_remove_osmmap.php', true))
     {

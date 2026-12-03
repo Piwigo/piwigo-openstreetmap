@@ -77,11 +77,6 @@ if (!in_array($sync_options['cat_id'], $album_ids, true))
   $sync_options['cat_id'] = 0;
 }
 
-$tag_groups = osm_sync_has_tag_groups();
-if (!$tag_groups)
-{
-  $page['warnings'][] = l10n('OSM_SYNC_TAG_GROUPS_REQUIRED');
-}
 if (isset($_POST['osm_tag_save']))
 {
   check_pwg_token();
@@ -92,6 +87,7 @@ if (isset($_POST['osm_tag_save']))
   }
   else
   {
+    unset($settings['osm_sync_refresh_addresses']);
     $sync_options = $settings;
     conf_update_param('osm_tag_sync_options', $sync_options);
     $page['infos'][] = l10n('Your configuration settings are saved');
@@ -117,9 +113,8 @@ $template->assign(
 		'language_options' 		=> $languages,
 		'language_selected'		=> $sync_options['language'],
 		'PWG_TOKEN'			=> get_pwg_token(),
-		'OSM_SYNC_AVAILABLE'		=> $tag_groups && osm_sync_endpoint() !== null,
+		'OSM_SYNC_AVAILABLE'		=> osm_sync_endpoint() !== null,
 		'OSM_SYNC_URL' => get_root_url().'ws.php?format=json',
-		'OSM_SYNC_HAS_ENDPOINT'		=> osm_sync_endpoint() !== null,
 	)
 );
 

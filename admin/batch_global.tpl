@@ -6,12 +6,14 @@
     <label>{'Longitude'|translate} (-180=W to 180=E)
       <input type="text" size="9" id="osmlon" name="osmlon">
     </label>
-    <p>{'EMPTY_COORD_VAL_WARNING'|translate}</p>
+    <p>{'Only JPEG photos without GPS receive coordinates'|translate}</p>
     <label>Saved Places:</label>
     
     <select id="osmplaces" name="osmplaces" >
         <option value="NULL">--</option>
-        {implode("\n",$place_options)}
+        {foreach $place_options as $place_option}
+          {$place_option}
+        {/foreach}
     </select>
   </div>
   <div>

@@ -23,366 +23,179 @@
 *
 ************************************************/
 
-// Check whether we are indeed included by Piwigo.
-if (!defined('PHPWG_ROOT_PATH')) die('Hacking attempt!');
-
-// Check access and exit when user status is not ok
+defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 check_status(ACCESS_ADMINISTRATOR);
+require_once dirname(__DIR__).'/include/functions_map.php';
+require_once dirname(__DIR__).'/include/map_preferences.inc.php';
 
-// Setup plugin Language
 load_language('plugin.lang', OSM_PATH);
-
-// Fetch the template.
-global $template, $conf, $lang;
-
-// Available baselayer
-$available_baselayer = array(
-    'mapnik'        => 'OpenStreetMap Mapnik',
-    'blackandwhite' => 'OpenStreetMap BlackAndWhite',
-    'mapnikfr'      => 'OpenStreetMap FR',
-    'mapnikde'      => 'OpenStreetMap DE',
-    'mapnikhot'     => 'OpenStreetMap HOT',
-    'mapquest'      => 'MapQuestOpen',
-    'mapquestaerial'=> 'MapQuestOpen Aerial',
-    'toner'         => 'Stamen Toner',
-    'custom'        => 'Own tile (custom style)',
-    'esri'          => 'Esri.WorldImagery',
+$settings = $conf['osm_conf'];
+$providers = array_map(static function ($source) {
+    return l10n($source[0]);
+}, osm_tile_providers());
+$banner_modes = array(
+    'off' => l10n('OSM_BANNER_OFF'),
+    'all' => l10n('OSM_BANNER_ALL'),
+    'selected' => l10n('OSM_BANNER_SELECTED'),
 );
 
-// Available zoom value
-$available_zoom = array(
-    '1' => '1',
-    '2' => '2',
-    '3' => '3',
-    '4' => '4',
-    '5' => '5',
-    '6' => '6',
-    '7' => '7',
-    '8' => '8',
-    '9' => '9',
-    '10'=> '10',
-    '11'=> '11',
-    '12'=> '12',
-    '13'=> '13',
-    '14'=> '14',
-    '15'=> '15',
-    '16'=> '16',
-    '17'=> '17',
-    '18'=> '18',
-);
-
-// Available options
-$available_add_before = array(
-    'Author'    => l10n('Author'),
-    'datecreate'=> l10n('Created on'),
-    'datepost'  => l10n('Posted on'),
-    'Dimensions'=> l10n('Dimensions'),
-    'File'      => l10n('File'),
-    'Filesize'  => l10n('Filesize'),
-    'Tags'      => l10n('Tags'),
-    'Categories'=> l10n('Albums'),
-    'Visits'    => l10n('Visits'),
-    'Average'   => l10n('Rating score'),
-    'rating'    => l10n('Rate this photo'),
-    'Privacy'   => l10n('Who can see this photo?'),
-);
-
-// Available options
-// 0 - PLUGIN_INDEX_CONTENT_BEGIN
-// 1 - PLUGIN_INDEX_CONTENT_COMMENT
-// 2 - PLUGIN_INDEX_CONTENT_END
-$available_cat_index = array(
-    '0' => l10n('Thumbnail'),
-    '1' => l10n('Description'),
-    '2' => l10n('Last'),
-);
-
-// Available pin
-$available_pin = array(
-    '0' => l10n('NOPIN'),
-    '1' => l10n('DEFAULTPIN'),
-    '2' => l10n('DEFAULTPINGREEN'),
-    '3' => l10n('DEFAULTPINRED'),
-    '4' => l10n('LEAFPINGREEN'),
-    '5' => l10n('LEAFPINORANGE'),
-    '6' => l10n('LEAFPINRED'),
-    '7' => l10n('MAPICONSBLEU'),
-    '8' => l10n('MAPICONSGREEN'),
-    '9' => l10n('OWNPIN'),
-    '10'=> l10n('IMAGE'),
-);
-
-// Available popup
-$available_popup = array(
-    '0' => l10n('CLICK'),
-//    '1' => l10n('ALWAYS'),
-    '2' => l10n('NEVER'),
-);
-
-// Available layout value
-$available_layout = array(
-    '1' => 'osm-map.tpl',
-    '2' => 'osm-map2.tpl',
-    '3' => 'osm-map3.tpl',
-//    '4' => 'osm-map4.tpl',
-);
-
-$forbidden = get_sql_condition_FandF(
-  array
-  (
-      'forbidden_categories' => 'ic.category_id',
-      'visible_categories' => 'ic.category_id',
-      'visible_images' => 'i.id'
-  ),
-  "\n AND"
-);
-
-$INNER_JOIN = "INNER JOIN ".CATEGORIES_TABLE." AS c ON ic.category_id = c.id";
-
-$query="SELECT i.path, i.name, i.id FROM ".IMAGES_TABLE." AS i
-INNER JOIN (".IMAGE_CATEGORY_TABLE." AS ic ".$INNER_JOIN.") ON i.id = ic.image_id
-WHERE `path` LIKE '%.gpx' ".$forbidden." ";
-
-$available_gpx = array();
-
-$result = pwg_query($query);
-while ($row = pwg_db_fetch_array($result))
-{
-  $available_gpx[ $row['id'] ] = array(
-    "id" => $row['id'],
-    "name" => $row['name'],
-  );
-}
-
-$query = 'SELECT COUNT(*) FROM '.IMAGES_TABLE.' WHERE `latitude` IS NOT NULL and `longitude` IS NOT NULL ';
-list($nb_geotagged) = pwg_db_fetch_array( pwg_query($query) );
-
-// Update conf if submitted in admin site
 if (isset($_POST['submit']))
 {
-  check_pwg_token();
+    check_pwg_token();
+    try
+    {
+        $provider = $_POST['osm_baselayer'] ?? null;
+        $banner_mode = $_POST['osm_banner_mode'] ?? null;
+        if (!is_string($provider) || !isset($providers[$provider])
+            || !is_string($banner_mode) || !isset($banner_modes[$banner_mode]))
+        {
+            throw new InvalidArgumentException(l10n('OSM_SETTINGS_INVALID'));
+        }
+
+        $text = array();
+        foreach (array('osm_right_link', 'osm_left_link', 'osm_custombaselayer', 'osm_custombaselayerurl') as $field)
+        {
+            $value = $_POST[$field] ?? '';
+            if (!is_string($value) || preg_match('/[\x00-\x1F\x7F]/', $value))
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_INVALID'));
+            }
+            $text[$field] = trim(stripslashes($value));
+        }
+
+        if ($provider === 'custom')
+        {
+            $url = $text['osm_custombaselayerurl'];
+            $example = strtr($url, array('{x}' => '1', '{y}' => '1', '{z}' => '1', '{s}' => 'a'));
+            $parts = parse_url($example);
+            if (!preg_match('~^https?://~i', $url)
+                || !str_contains($url, '{z}') || !str_contains($url, '{x}') || !str_contains($url, '{y}')
+                || strpbrk($example, "{}<>\"'\\") !== false || !filter_var($example, FILTER_VALIDATE_URL)
+                || isset($parts['user']) || isset($parts['pass']))
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_TILE_URL_INVALID'));
+            }
+            if ($text['osm_custombaselayer'] === '')
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_TILE_CREDIT_REQUIRED'));
+            }
+        }
+
+        $numbers = array();
+        foreach (array(
+            'osm_height' => array('min_range' => 120),
+            'osm_zoom' => array('min_range' => 1, 'max_range' => 18),
+            'osm_gpx_height' => array('min_range' => 1),
+            'osm_gpx_width' => array('min_range' => 1),
+            'osm_batch_global_height' => array('min_range' => 1),
+            'osm_batch_unit_height' => array('min_range' => 1),
+        ) as $field => $limits)
+        {
+            $number = filter_var($_POST[$field] ?? null, FILTER_VALIDATE_INT, array('options' => $limits));
+            if ($number === false)
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_SIZE_INVALID'));
+            }
+            $numbers[$field] = $number;
+        }
+
+        $flags = array();
+        foreach (array('osm_right_panel', 'osm_showosm', 'osm_showlatlon', 'osm_left_menu', 'osm_noworldwarp') as $field)
+        {
+            $flag = filter_var($_POST[$field] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($flag === null)
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_INVALID'));
+            }
+            $flags[$field] = $flag;
+        }
+
+        $albums = osm_banner_albums($settings['category_description'] ?? array());
+        if ($banner_mode === 'selected')
+        {
+            $selection = $_POST['osm_banner_albums'] ?? array();
+            if (!is_array($selection) || !$selection)
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_ALBUM_REQUIRED'));
+            }
+            $ids = array();
+            foreach ($selection as $value)
+            {
+                $id = filter_var($value, FILTER_VALIDATE_INT, array('options' => array('min_range' => 1)));
+                if ($id === false)
+                {
+                    throw new InvalidArgumentException(l10n('OSM_SETTINGS_INVALID'));
+                }
+                $ids[$id] = $id;
+            }
+            $albums = array_map('intval', query2array('SELECT id FROM '.CATEGORIES_TABLE
+                .' WHERE id IN ('.implode(',', $ids).') ORDER BY id', null, 'id'));
+            if (count($albums) !== count($ids))
+            {
+                throw new InvalidArgumentException(l10n('OSM_SETTINGS_INVALID'));
+            }
+        }
+
+        $changes = array(
+            'right_panel' => array(
+                'enabled' => $flags['osm_right_panel'],
+                'height' => $numbers['osm_height'],
+                'zoom' => $numbers['osm_zoom'],
+                'link' => $text['osm_right_link'],
+                'showosm' => $flags['osm_showosm'],
+                'showlatlon' => $flags['osm_showlatlon'],
+            ),
+            'left_menu' => array('overview_enabled' => $flags['osm_left_menu'], 'link' => $text['osm_left_link']),
+            'category_description' => array('banner_mode' => $banner_mode, 'banner_albums' => $albums),
+            'map' => array('baselayer' => $provider, 'noworldwarp' => $flags['osm_noworldwarp']),
+            'gpx' => array('height' => $numbers['osm_gpx_height'], 'width' => $numbers['osm_gpx_width']),
+            'batch' => array('global_height' => $numbers['osm_batch_global_height'], 'unit_height' => $numbers['osm_batch_unit_height']),
+        );
+        if ($provider === 'custom')
+        {
+            $changes['map']['custombaselayer'] = $text['osm_custombaselayer'];
+            $changes['map']['custombaselayerurl'] = $text['osm_custombaselayerurl'];
+        }
+        foreach ($changes as $group => $values)
+        {
+            $settings[$group] = array_replace($settings[$group] ?? array(), $values);
+        }
+        conf_update_param('osm_conf', $settings, true);
+        $page['infos'][] = l10n('Your configuration settings are saved');
+    }
+    catch (InvalidArgumentException $exception)
+    {
+        $page['errors'][] = $exception->getMessage();
+    }
 }
 
-$save_settings = isset($_POST['submit']) && !empty($_POST['osm_height']);
-if ($save_settings)
-{
-  $osm_left_center = $conf['osm_conf']['left_menu']['center'] ?? '0,0';
-  if (isset($_POST['osm_left_center']))
-  {
-    $center = $_POST['osm_left_center'];
-    if (is_string($center) && trim($center) === '')
-    {
-      $osm_left_center = '0,0';
-    }
-    elseif (
-      !is_string($center)
-      || !preg_match('/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*$/D', $center, $coordinates)
-      || abs((float) $coordinates[1]) > 90
-      || abs((float) $coordinates[2]) > 180
-      )
-    {
-      $page['errors'][] = l10n('OSM_INVALID_MAP_CENTER');
-      $save_settings = false;
-    }
-    else
-    {
-      $osm_left_center = $coordinates[1].','.$coordinates[2];
-    }
-  }
-}
-
-if ($save_settings)
-{
-  //Lists
-  check_input_parameter('osm_baselayer', $_POST, false, '/^('.implode('|', array_keys($available_baselayer)).')$/');
-  check_input_parameter('osm_zoom', $_POST, false, '/^('.implode('|', array_keys($available_zoom)).')$/');
-  check_input_parameter('osm_add_before', $_POST, false, '/^('.implode('|', array_keys($available_add_before)).')$/');
-  check_input_parameter('osm_cat_index', $_POST, false, '/^('.implode('|', array_keys($available_cat_index)).')$/');
-  check_input_parameter('osm_pin', $_POST, false, '/^('.implode('|', array_keys($available_pin)).')$/');
-  check_input_parameter('osm_left_popup', $_POST, false, '/^('.implode('|', array_keys($available_popup)).')$/');
-  check_input_parameter('osm_left_layout', $_POST, false, '/^('.implode('|', array_keys($available_layout)).')$/');
-  check_input_parameter('osm_left_zoom', $_POST, false, '/^('.implode('|', array_keys($available_zoom)).')$/');
-  check_input_parameter('osm_display_gpx', $_POST, false, '/^('.implode('|', array_keys($available_gpx)).')$/');
-
-  //Numbers
-  $integers = array(
-    'osm_height',
-    'osm_cat_height',
-    'osm_menu_height',
-    'osm_gpx_height',
-    'osm_gpx_width',
-    'osm_batch_global_height',
-    'osm_batch_unit_height'
-  );
-
-  foreach ($integers as $integer)
-  {
-    check_input_parameter($integer, $_POST, false, '/^\d+$/');
-  }
-
-  check_input_parameter('osm_cat_width', $_POST, false, '/^(?:auto|\d+)$/D');
-
-  // Free-form labels and paths may be longer than the form display width.
-  $text_fields = array(
-    'osm_right_linkcss',
-    'osm_custombaselayer',
-    'osm_custombaselayerurl',
-    'osm_pinpath',
-    'osm_pinshadowpath',
-    'osm_right_link',
-    'osm_left_link',
-    'osm_mapquestapi',
-  );
-  foreach ($text_fields as $field)
-  {
-    check_input_parameter($field, $_POST, false, '/^[^\x00-\x1F\x7F]*$/D');
-  }
-
-  $pin_pairs = array('osm_pinsize', 'osm_pinshadowsize', 'osm_pinoffset', 'osm_pinpopupoffset');
-  foreach ($pin_pairs as $field)
-  {
-    check_input_parameter($field, $_POST, false, '/^(?: *(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)) *, *(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)) *)?$/D');
-  }
-
-  //Booleans
-  $boolean_fields = array(
-    'osm_right_panel',
-    'osm_showosm',
-    'osm_showlatlon',
-    'osm_left_menu',
-    'osm_left_autocenter',
-    'osm_category_description',
-    'osm_main_menu',
-    'osm_noworldwarp',
-    'osm_attrleaflet',
-    'osm_attrimagery',
-    'osm_attrplugin',
-    'osm_community_bm',
-    'osm_left_popupinfo_name',
-    'osm_left_popupinfo_img',
-    'osm_left_popupinfo_link',
-    'osm_left_popupinfo_comment',
-    'osm_left_popupinfo_author'
-  );
-
-  foreach ($boolean_fields as $boolean_field)
-  {
-    check_input_parameter($boolean_field, $_POST, false, '/^(true|false)$/');
-  }
-                
-	// On post admin form
-	$conf['osm_conf'] = array(
-	'right_panel' => array(
-            'enabled'    => get_boolean($_POST['osm_right_panel']),
-            'add_before' => $_POST['osm_add_before'],
-            'height'     => $_POST['osm_height'],
-            'zoom'       => $_POST['osm_zoom'],
-            'link'       => $_POST['osm_right_link'],
-            'linkcss'    => $_POST['osm_right_linkcss'],
-            'showosm'    => get_boolean($_POST['osm_showosm']),
-            'showlatlon'    => get_boolean($_POST['osm_showlatlon']),
-			),
-	'left_menu' => array(
-            'enabled'           => get_boolean($_POST['osm_left_menu']),
-            'link'              => $_POST['osm_left_link'],
-            'popup'             => $_POST['osm_left_popup'],
-            'popupinfo_name'    => isset($_POST['osm_left_popupinfo_name']),
-            'popupinfo_img'     => isset($_POST['osm_left_popupinfo_img']),
-            'popupinfo_link'    => isset($_POST['osm_left_popupinfo_link']),
-            'popupinfo_comment' => isset($_POST['osm_left_popupinfo_comment']),
-            'popupinfo_author'  => isset($_POST['osm_left_popupinfo_author']),
-            'zoom'              => $_POST['osm_left_zoom'],
-            'center'            => $osm_left_center,
-            'autocenter'        => isset($_POST['osm_left_autocenter'])
-              ? get_boolean($_POST['osm_left_autocenter'])
-              : ($conf['osm_conf']['left_menu']['autocenter'] ?? false),
-            'layout'            => $_POST['osm_left_layout'],
-			),
-  'category_description' => array(
-            'enabled'     => get_boolean($_POST['osm_category_description']),
-            'height'      => $_POST['osm_cat_height'],
-            'width'       => $_POST['osm_cat_width'],
-            'index'       => $_POST['osm_cat_index'],
-            'display_gpx' => $_POST['osm_display_gpx'],
-      ),
-	'main_menu' => array(
-            'enabled' => get_boolean($_POST['osm_main_menu']),
-            'height'  => $_POST['osm_menu_height'],
-      ),
-  'gpx' => array(
-            'height' => $_POST['osm_gpx_height'],
-            'width'  => $_POST['osm_gpx_width'],
-      ),
-  'batch' => array(
-            'global_height' => $_POST['osm_batch_global_height'],
-            'unit_height'  => $_POST['osm_batch_unit_height'],
-      ),
-	'map' => array(
-            'baselayer'          => $_POST['osm_baselayer'],
-            'custombaselayer'    => $_POST['osm_custombaselayer'],
-            'custombaselayerurl' => $_POST['osm_custombaselayerurl'],
-            'noworldwarp'        => get_boolean($_POST['osm_noworldwarp']),
-            'attrleaflet'        => get_boolean($_POST['osm_attrleaflet']),
-            'attrimagery'        => get_boolean($_POST['osm_attrimagery']),
-            'attrplugin'         => get_boolean($_POST['osm_attrplugin']),
-            'mapquestapi'        => $_POST['osm_mapquestapi']
-              ?? $conf['osm_conf']['map']['mapquestapi']
-              ?? $conf['osm_conf']['map']['mapquest_apikey']
-              ?? '',
-      ),
-	'pin' => array(
-            'pin'            => $_POST['osm_pin'],
-            'pinpath'        => $_POST['osm_pinpath'],
-            'pinsize'        => $_POST['osm_pinsize'],
-            'pinshadowpath'  => $_POST['osm_pinshadowpath'],
-            'pinshadowsize'  => $_POST['osm_pinshadowsize'],
-            'pinoffset'      => $_POST['osm_pinoffset'],
-            'pinpopupoffset' => $_POST['osm_pinpopupoffset'],
-	    ),
-  'community_bm' => array(
-    'enabled' => isset($_POST['osm_community_bm']) ? get_boolean($_POST['osm_community_bm']) : '',
+$photo = $settings['right_panel'] ?? array();
+$menu = $settings['left_menu'] ?? array();
+$album = $settings['category_description'] ?? array();
+$map = $settings['map'] ?? array();
+display_select_cat_wrapper(
+    'SELECT id, name, uppercats, global_rank FROM '.CATEGORIES_TABLE,
+    osm_banner_albums($album),
+    'osm_banner_albums'
+);
+$template->assign(array(
+    'OSM_SETTINGS_PHOTO' => array(
+        'enabled' => filter_var($photo['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        'height' => max(120, (int) ($photo['height'] ?? 240)),
+        'zoom' => min(18, max(1, (int) ($photo['zoom'] ?? 12))),
+        'link' => $photo['link'] ?? '',
+        'coordinates' => filter_var($photo['showlatlon'] ?? true, FILTER_VALIDATE_BOOLEAN),
+        'overview' => filter_var($photo['showosm'] ?? true, FILTER_VALIDATE_BOOLEAN),
     ),
-	);
-
-    // Update config to DB
-    conf_update_param('osm_conf', serialize($conf['osm_conf']));
-
-    // the prefilter changes, we must delete compiled templatess
-    $template->delete_compiled_templates();
-    array_push($page['infos'], l10n('Your configuration settings are saved'));
-}
-
-// send value to template
-$template->assign($conf['osm_conf']);
-$template->assign(
-  'OSM_MAPQUEST_APIKEY',
-  $conf['osm_conf']['map']['mapquestapi'] ?? $conf['osm_conf']['map']['mapquest_apikey'] ?? ''
-);
-
-$template->assign(
-    array(
-        'AVAILABLE_ADD_BEFORE' => $available_add_before,
-        'AVAILABLE_CAT_INDEX'  => $available_cat_index,
-        'AVAILABLE_ZOOM'       => $available_zoom,
-        'AVAILABLE_BASELAYER'  => $available_baselayer,
-        'AVAILABLE_PIN'        => $available_pin,
-        'AVAILABLE_POPUP'      => $available_popup,
-        'AVAILABLE_LAYOUT'     => $available_layout,
-        'AVAILABLE_GPX'        => $available_gpx,
-        'NB_GEOTAGGED'         => $nb_geotagged,
-        'OSM_PATH'             => OSM_PATH,
-        'PWG_TOKEN'            => get_pwg_token(),
-        'GLOBAL_MODE'          => l10n('global mode'),
-        'SINGLE_MODE'          => l10n('unit mode'),
-    )
-);
-
-
-$template->assign(
-  array(
-    'COMMUNITY_CONF' => isset($pwg_loaded_plugins['community']) ? $pwg_loaded_plugins['community'] : false,
-  )
-);
-
-
-?>
+    'OSM_SETTINGS_MENU' => array('enabled' => osm_overview_menu_enabled($settings), 'label' => $menu['link'] ?? ''),
+    'OSM_SETTINGS_MAP' => $map + array('baselayer' => 'mapnik', 'custombaselayer' => '', 'custombaselayerurl' => ''),
+    'OSM_SETTINGS_NOWRAP' => filter_var($map['noworldwarp'] ?? false, FILTER_VALIDATE_BOOLEAN),
+    'OSM_SETTINGS_BANNER_MODE' => osm_banner_mode($album),
+    'OSM_SETTINGS_BANNER_MODES' => $banner_modes,
+    'OSM_SETTINGS_PROVIDERS' => $providers,
+    'OSM_SETTINGS_ZOOM' => array_combine(range(1, 18), range(1, 18)),
+    'OSM_SETTINGS_GPX' => $settings['gpx'] ?? array(),
+    'OSM_SETTINGS_BATCH' => $settings['batch'] ?? array(),
+    'OSM_PATH' => OSM_PATH,
+    'PWG_TOKEN' => get_pwg_token(),
+));

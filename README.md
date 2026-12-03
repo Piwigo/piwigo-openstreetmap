@@ -22,7 +22,7 @@ Or obtain a ZIP of a verified release from this repository and ensure the extrac
 
 ## Usage
 
-Geotagged photos can be displayed on photo maps. The plugin also includes album/world maps, GPX functionality, place presets, batch geotagging and reverse-geocoding-based tags (dependent on the Piwigo `tag_groups` plugin).
+Geotagged photos can be displayed on photo maps. The plugin also includes album/world maps, GPX functionality, place presets, batch geotagging and reverse geocoding that writes prefixed tags using Piwigo's built-in tag management.
 
 ### Address tag synchronization
 

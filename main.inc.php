@@ -21,6 +21,7 @@ define('osm_place_table', $prefixeTable.'osm_places');
 
 // Prepare configuration
 $conf['osm_conf'] = safe_unserialize($conf['osm_conf']);
+require_once __DIR__.'/include/map_preferences.inc.php';
 
 // GPX support
 include_once(dirname(__FILE__).'/gpx.inc.php');
@@ -32,118 +33,37 @@ if (script_basename() == 'picture')
 }
 elseif (script_basename() == 'index')
 {
-    include_once(dirname(__FILE__).'/category.inc.php');
-    include_once(dirname(__FILE__).'/menu.inc.php');
+    add_event_handler('init', 'osm_refresh_overview_permissions', EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/overview.inc.php');
+    add_event_handler('loc_begin_index', 'osm_serve_overview_data', 0, OSM_PATH.'include/overview.inc.php');
+    add_event_handler('loc_end_index', 'osm_render_overview', EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/overview.inc.php');
 }
 
 // Do we have to show a link on the left menu
-if ($conf['osm_conf']['left_menu']['enabled'])
+if (osm_overview_menu_enabled($conf['osm_conf']))
 {
-	// Hook to add link on the left menu
-	add_event_handler('blockmanager_apply', 'osm_blockmanager_apply');
+    add_event_handler('blockmanager_apply', 'osm_public_menu_link', EVENT_HANDLER_PRIORITY_NEUTRAL,
+        OSM_PATH.'include/public_map.inc.php');
 }
-
-// Hook to add worldmap link on the album/category thumbnails
-add_event_handler('loc_begin_index_category_thumbnails', 'osm_index_cat_thumbs_displayed');
-
-// Hook to add worldmap link on the index thumbnails page
-add_event_handler('loc_end_index', 'osm_end_index' );
 
 // Hook to watch if GPX file selected to be displayed on map is deleted
 add_event_handler('begin_delete_elements', 'osm_begin_delete_elements' );
-
-function osm_index_cat_thumbs_displayed()
-{
-	global $page;
-	$page['osm_cat_thumbs_displayed'] = true;
-}
-
-define('OSM_ACTION_MODEL', '<a href="%s" title="%s" rel="nofollow" class="pwg-state-default pwg-button"%s><span class="pwg-icon pwg-icon-globe">&nbsp;</span><span class="pwg-button-text">%s</span></a>');
-function osm_end_index()
-{
-	global $page, $filter, $template;
-
-	if ( isset($page['chronology_field']) || $filter['enabled'] )
-		return;
-
-	if ( 'categories' == @$page['section'])
-	{ // flat or no flat ; has subcats or not;  ?
-		if ( ! @$page['osm_cat_thumbs_displayed'] and empty($page['items']) )
-			return;
-	}
-	else
-	{
-		if (
-			!in_array( @$page['section'], array('tags','search','recent_pics','list') )
-			)
-			return;
-		if ( empty($page['items']) )
-			return;
-	}
-
-	include_once( dirname(__FILE__) .'/include/functions.php');
-
-	if ( !empty($page['items']) )
-	{
-		if (!@$page['osm_items_have_latlon'] and ! osm_items_have_latlon( $page['items'] ) )
-			return;
-	}
-	osm_load_language();
-
-	global $conf;
-	$layout = isset($conf['osm_conf']['left_menu']['layout']) ? $conf['osm_conf']['left_menu']['layout'] : '2';
-	$map_url = osm_duplicate_map_index_url( array(), array('start') ) ."&v=".$layout;
-	$link_title = sprintf( l10n('DISPLAY_ON_MAP'), strip_tags($page['title']) );
-	$template->concat( 'PLUGIN_INDEX_ACTIONS' , "\n<li>".sprintf(OSM_ACTION_MODEL,
-		$map_url, $link_title, '', 'map', l10n('MAP')
-		).'</li>');
-}
+add_event_handler('begin_delete_elements', 'osm_sync_forget_deleted_images',
+    EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/tag_sync_storage.php');
+add_event_handler('delete_tags', 'osm_sync_forget_deleted_tags',
+    EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/tag_sync_storage.php');
 
 // If admin do the init
 if (defined('IN_ADMIN')) {
 	include_once(OSM_PATH.'/admin/admin_boot.php');
 }
 
-//if community active
-if (isset($pwg_loaded_plugins['community']))
-{
-  include_once(OSM_PATH.'admin/admin_batchmanager.php');
-
-  add_event_handler('community_loc_end_element_set_global', 'osm_loc_end_element_set_global');
-  
-  add_event_handler('community_element_set_global_action', 'osm_element_set_global_action');
-  
-}
-// file containing API function
-$ws_file = OSM_PATH . 'include/ws_functions.inc.php';
-add_event_handler('ws_invoke_allowed', 'osm_ws_images_setInfo',
-    EVENT_HANDLER_PRIORITY_NEUTRAL, $ws_file);
+add_event_handler('ws_add_methods', 'osm_register_geo_write_method',
+    EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/ws_geo_write.inc.php');
 add_event_handler('ws_add_methods', 'osm_register_tag_sync_method',
     EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/ws_tag_sync.inc.php');
 add_event_handler('loc_end_add_uploaded_file', 'osm_import_uploaded_gps',
     EVENT_HANDLER_PRIORITY_NEUTRAL, OSM_PATH.'include/exif_gps.php');
 
-
-function osm_blockmanager_apply($mb_arr)
-{
-	if ($mb_arr[0]->get_id() != 'menubar' )
-		return;
-	if ( ($block=$mb_arr[0]->get_block('mbMenu')) != null )
-	{
-		include_once( dirname(__FILE__) .'/include/functions.php');
-		load_language('plugin.lang', OSM_PATH);
-		global $conf;
-		$linkname = isset($conf['osm_conf']['left_menu']['link']) ? $conf['osm_conf']['left_menu']['link'] : l10n('OSWorldMap');
-		$layout = isset($conf['osm_conf']['left_menu']['layout']) ? $conf['osm_conf']['left_menu']['layout'] : '2';
-		$link_title = sprintf( l10n('DISPLAY_ON_MAP'), strip_tags($conf['gallery_title']) );
-		$block->data['osm'] = array(
-			'URL' => osm_make_map_index_url( array('section'=>'categories') ) ."&v=".$layout,
-			'TITLE' => $link_title,
-			'NAME' => $linkname,
-			'REL'=> 'rel=nofollow'
-		);
-	}
-}
 
 function osm_strbool($value)
 {

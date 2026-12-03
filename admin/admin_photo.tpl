@@ -48,18 +48,19 @@
 			<hr>
 			<ul>
 				<li>
-					<label>Save places :</label>
+					<label for="osmplaces">{'Saved Places'|translate}</label>
 					<select id="osmplaces" name="osmplaces" onchange="place_to_latlon(this)">
 						<option value="NULL">--</option>
 						{html_options options=$AVAILABLE_PLACES}
 					</select>
+                    <label><input type="checkbox" name="osm_correct_gps" value="1"> {'Correct existing GPS in the JPEG original'|translate}</label>
 				</li>
 			</ul>
 		</div>
                 <div style="float: left; margin: auto; padding-left:20px; vertical-align:top;" class="photoLinks">
                         <ul style="margin:0;">
-                                <li>{'EMPTY_COORD_VAL_WARNING'|@translate}</a></li>
-                                <li><a class="icon-trash" href="{$DELETE_URL}" onclick="return confirm('{'DELETE_COORDS_CONFIRMATION'|@translate|@escape:javascript}');">{'ERASE_COORDS'|@translate}</a></li>
+                                <li>{'EMPTY_COORD_VAL_WARNING'|@translate}</li>
+                                <li><button type="submit" name="osm_erase_coords" value="1" class="icon-trash" onclick="return confirm('{'DELETE_COORDS_CONFIRMATION'|@translate|@escape:javascript}');">{'ERASE_COORDS'|@translate}</button></li>
                         </ul>
                 </div>
 

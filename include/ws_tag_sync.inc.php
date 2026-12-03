@@ -47,10 +47,6 @@ function osm_ws_tag_sync($params, $service)
   }
 
   load_language('plugin.lang', OSM_PATH);
-  if (in_array($action, array('start', 'step'), true) and !osm_sync_has_tag_groups())
-  {
-    return new PwgError(400, l10n('OSM_SYNC_TAG_GROUPS_REQUIRED'));
-  }
   $options = $action === 'start' ? osm_sync_validate_options($params) : array();
   if ($options === null)
   {
@@ -66,6 +62,7 @@ function osm_ws_tag_sync($params, $service)
   $result = osm_sync_control($action, (int) $user['id'], $job_id, $options);
   if ($action === 'start' and !empty($result['started']))
   {
+    unset($options['osm_sync_refresh_addresses']);
     conf_update_param('osm_tag_sync_options', $options);
   }
   return $result;

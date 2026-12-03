@@ -53,6 +53,29 @@ function osmcopyright($attrleaflet, $attrimagery, $attrmodule, $bl, $custombasel
     return $return;
 }
 
+function osm_tile_providers($custom_url = '')
+{
+    $scheme = (!empty($_SERVER['HTTPS']) and strtolower($_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
+    return array(
+        'mapnik' => array('OpenStreetMap', $scheme.'://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'mapnikde' => array('OpenStreetMap DE', $scheme.'://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png'),
+        'mapnikfr' => array('OpenStreetMap FR', $scheme.'://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png'),
+        'mapnikhot' => array('OpenStreetMap HOT', $scheme.'://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'),
+        'esri' => array('Esri World Imagery', $scheme.'://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+        'blackandwhite' => array('OpenStreetMap BlackAndWhite', 'https://tiles.wmflabs.org/bw-mapnik/{z}/{x}/{y}.png'),
+        'toner' => array('Stamen Toner', $scheme.'://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png'),
+        'mapquest' => array('MapQuestOpen', 'http://otile1.mqcdn.com/tiles/1.0.0/osm/{z}/{x}/{y}.png'),
+        'mapquestaerial' => array('MapQuestOpen Aerial', 'http://otile1.mqcdn.com/tiles/1.0.0/sat/{z}/{x}/{y}.png'),
+        'custom' => array('OSM_MAP_CUSTOM_SOURCE', $custom_url),
+    );
+}
+
+function osm_tile_url($provider, $custom_url)
+{
+    $sources = osm_tile_providers($custom_url);
+    return ($sources[$provider] ?? $sources['mapnik'])[1];
+}
+
 function osm_get_gps($page)
 {
   global $conf;
@@ -331,21 +354,7 @@ function osm_get_js($conf, $local_conf, $js_data)
         ? $local_conf['autocenter']
         : 0;
     
-    // When gallery is SSL and when switching to SSL baselayerURL is possible, use $httpx
-    $httpx = ((!empty($_SERVER['HTTPS'])) and (strtolower($_SERVER['HTTPS']) !== 'off')) ? 'https' : 'http';
-
-    // Load baselayerURL
-    if     ($baselayer == 'mapnik')     $baselayerurl = $httpx.'://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapquest')   $baselayerurl = 'http://otile1.mqcdn.com/tiles/1.0.0/osm/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikde')   $baselayerurl = $httpx.'://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikfr')   $baselayerurl = $httpx.'://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png';
-//     else if($baselayer == 'blackandwhite')  $baselayerurl = 'http://{s}.www.toolserver.org/tiles/bw-mapnik/{z}/{x}/{y}.png';
-    else if($baselayer == 'blackandwhite')  $baselayerurl = 'https://tiles.wmflabs.org/bw-mapnik/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikhot')  $baselayerurl = $httpx.'://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapquestaerial') $baselayerurl = 'http://otile1.mqcdn.com/tiles/1.0.0/sat/{z}/{x}/{y}.png';
-    else if($baselayer == 'toner') $baselayerurl = $httpx.'://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png';
-    else if($baselayer == 'custom') $baselayerurl = $custombaselayerurl;
-    else if($baselayer == 'esri') $baselayerurl = $httpx.'://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+    $baselayerurl = osm_tile_url($baselayer, $custombaselayerurl);
 
     $attribution = osmcopyright($attrleaflet, $attrimagery, $attrmodule, $baselayer, $custombaselayer);
 
@@ -363,8 +372,7 @@ function osm_get_js($conf, $local_conf, $js_data)
         $worldcopyjump = "worldCopyJump: true";
     }
 
-    //$js = "\nvar addressPoints = ". json_encode($js_data, JSON_UNESCAPED_SLASHES) .";\n";
-    $js = "\nvar addressPoints = ". str_replace("\/","/",json_encode($js_data)) .";\n";
+    $js = "\nvar addressPoints = ".json_encode($js_data, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE).";\n";
 
     $available_pin = array(
         '0' => '',

@@ -1,0 +1,86 @@
+.osm-map-panel {
+  margin: 1.25rem 0;
+  padding: clamp(.85rem, 2vw, 1.4rem);
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: .75rem;
+  text-align: start;
+}
+
+.osm-photo-location {
+  box-sizing: border-box;
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.osm-map-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-bottom: .85rem;
+}
+
+.osm-map-heading h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.osm-map-coordinates {
+  margin: .25rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.osm-map-link,
+.osm-map-panel nav a {
+  display: inline-block;
+  padding: .3rem .65rem;
+  border: 1px solid currentColor;
+  border-radius: .45rem;
+}
+
+.osm-map-panel nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-bottom: .85rem;
+}
+
+.osm-map-panel nav [aria-current] {
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.osm-map-view {
+  width: 100%;
+  overflow: hidden;
+  border-radius: .5rem;
+}
+
+#osm-photo-map {
+  height: var(--osm-photo-height, 240px);
+}
+
+#osm-overview-map {
+  height: min(60vh, 32rem);
+  min-height: 16rem;
+}
+
+.osm-overview-banner #osm-overview-map {
+  height: 10rem;
+  min-height: 0;
+}
+
+#osm-overview-status:empty,
+#osm-track-status:empty {
+  display: none;
+}
+
+.osm-track-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+  margin-bottom: .65rem;
+}

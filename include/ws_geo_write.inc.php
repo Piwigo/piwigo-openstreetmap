@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 
-// Draft integration adapter. NOT registered from main.inc.php until integration tests pass.
 if (!defined('PHPWG_ROOT_PATH')) {
     return;
 }
@@ -11,12 +10,9 @@ require_once dirname(__DIR__) . '/src/Geo/GeoWriteInput.php';
 
 use Lfflr\PiwigoOpenStreetMap\Geo\GeoWriteInput;
 
-/**
- * Register only after browser-session authentication/CSRF tests on Piwigo 16/17.
- * API keys are deliberately NOT supported by this method.
- */
-function osm_register_geo_write_method($service): void
+function osm_register_geo_write_method($event): void
 {
+    [$service] = $event;
     $service->addMethod(
         'osm.geo.setCoordinates',
         'osm_ws_geo_write',
@@ -25,81 +21,92 @@ function osm_register_geo_write_method($service): void
             'operation' => [],
             'latitude' => ['default' => null],
             'longitude' => ['default' => null],
-            'pwg_token' => [],
+            'pwg_token' => ['default' => ''],
         ],
-        'Admin-only, session-authenticated update or removal of photo GPS coordinates.',
+        'Update or remove photo GPS coordinates from an administrator browser session.',
         '',
         ['admin_only' => true, 'post_only' => true]
     );
 }
 
-/**
- * Piwigo callback: function(array $params, PwgServer $service).
- *
- * @return array<string, int|string>|PwgError
- */
 function osm_ws_geo_write($params, $service)
 {
-    // Do not inadvertently treat an API key as proof of CSRF protection.
-    if (
-        defined('PWG_API_KEY_REQUEST')
-        || (isset($_SESSION['connected_with']) && 'ws_session_login_api_key' === $_SESSION['connected_with'])
-    ) {
-        return new PwgError(403, 'This operation requires an administrator browser session');
-    }
-
-    if (!is_admin()) {
-        return new PwgError(403, 'Administrator permissions required');
-    }
-
-    if (
-        !isset($params['pwg_token'])
-        || !is_string($params['pwg_token'])
-        || $params['pwg_token'] === ''
-        || !hash_equals(get_pwg_token(), $params['pwg_token'])
-    ) {
-        return new PwgError(403, 'Invalid or missing security token');
-    }
-
-    // Piwigo supplies defaults for optional WS parameters, even for delete.
-    $payload = [
-        'image_id' => $params['image_id'] ?? null,
+    $payload = array_filter([
         'operation' => $params['operation'] ?? null,
-    ];
-    if (array_key_exists('latitude', $params) && $params['latitude'] !== null) {
-        $payload['latitude'] = $params['latitude'];
-    }
-    if (array_key_exists('longitude', $params) && $params['longitude'] !== null) {
-        $payload['longitude'] = $params['longitude'];
-    }
+        'latitude' => $params['latitude'] ?? null,
+        'longitude' => $params['longitude'] ?? null,
+    ], static function ($value) { return $value !== null; });
 
     try {
-        $request = GeoWriteInput::fromPayload($payload);
+        $count = osm_save_photo_coordinates([$params['image_id'] ?? null], $payload, $params['pwg_token'] ?? null);
+    } catch (RuntimeException $error) {
+        return new PwgError($error->getCode(), $error->getMessage());
+    }
+
+    return ['image_id' => (int) $params['image_id'], 'operation' => $payload['operation'], 'updated' => $count];
+}
+
+function osm_geo_form_payload($latitude, $longitude, bool $erase = false): array
+{
+    if ($erase || (is_string($latitude) && is_string($longitude) && trim($latitude) === '' && trim($longitude) === '')) {
+        return ['operation' => 'delete'];
+    }
+
+    return ['operation' => 'set', 'latitude' => $latitude, 'longitude' => $longitude];
+}
+
+function osm_geo_photo_access_condition(): string
+{
+    global $user;
+
+    // Admin pages may skip loading the public-gallery permission cache.
+    $forbiddenAlbums = calculate_permissions((int) $user['id'], $user['status']);
+    // Administrators can edit unassigned photos and photos in at least one album they can access.
+    return 'i.level <= '.(int) $user['level'].' AND (
+        NOT EXISTS (SELECT 1 FROM '.IMAGE_CATEGORY_TABLE.' AS ic WHERE ic.image_id = i.id)
+        OR EXISTS (SELECT 1 FROM '.IMAGE_CATEGORY_TABLE.' AS ic WHERE ic.image_id = i.id AND ic.category_id NOT IN ('.$forbiddenAlbums.'))
+    )';
+}
+
+/** Save one coordinate pair for a complete selection, after authorizing every photo. */
+function osm_save_photo_coordinates(array $photoIds, array $payload, $token, bool $correct = false): int
+{
+    if (
+        ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || defined('PWG_API_KEY_REQUEST')
+        || in_array($_SESSION['connected_with'] ?? '', ['api_key', 'ws_session_login_api_key'], true)
+        || !is_admin()
+    ) {
+        throw new RuntimeException('This operation requires an administrator browser session', 403);
+    }
+    if (!is_string($token) || $token === '' || !hash_equals(get_pwg_token(), $token)) {
+        throw new RuntimeException('Invalid or missing security token', 403);
+    }
+    if (!$photoIds) {
+        throw new RuntimeException('Invalid coordinate request', 400);
+    }
+
+    $ids = [];
+    try {
+        $request = GeoWriteInput::fromPayload(['image_id' => reset($photoIds)] + $payload);
+        foreach ($photoIds as $photoId) {
+            $id = GeoWriteInput::parseImageId($photoId);
+            $ids[$id] = $id;
+        }
     } catch (InvalidArgumentException $exception) {
-        return new PwgError(400, 'Invalid coordinate request');
+        throw new RuntimeException('Invalid coordinate request', 400, $exception);
     }
 
-    $id = $request->imageId();
-    $result = pwg_query('SELECT id FROM '.IMAGES_TABLE.' WHERE id = '.$id.' LIMIT 1;');
-    if (!$result || pwg_db_num_rows($result) !== 1) {
-        return new PwgError(404, 'Image not found');
+    $selection = 'i.id IN ('.implode(',', $ids).') AND '.osm_geo_photo_access_condition();
+    $result = pwg_query('SELECT i.id FROM '.IMAGES_TABLE.' AS i WHERE '.$selection);
+    if (!$result) {
+        throw new RuntimeException('Could not save image coordinates', 500);
+    }
+    if (pwg_db_num_rows($result) !== count($ids)) {
+        throw new RuntimeException('Image not found', 404);
     }
 
-    if ($request->operation() === 'delete') {
-        $sqlCoordinates = 'latitude = NULL, longitude = NULL';
-    } else {
-        $coordinates = $request->coordinates();
-        // Input is already strictly validated as finite floats; values are
-        // formatted with a fixed decimal point, never interpolated from POST.
-        $latitude = number_format($coordinates->latitude(), 8, '.', '');
-        $longitude = number_format($coordinates->longitude(), 8, '.', '');
-        $sqlCoordinates = 'latitude = '.$latitude.', longitude = '.$longitude;
-    }
-
-    $updated = pwg_query('UPDATE '.IMAGES_TABLE.' SET '.$sqlCoordinates.' WHERE id = '.$id.' LIMIT 1;');
-    if ($updated === false) {
-        return new PwgError(500, 'Could not save image coordinates');
-    }
-
-    return ['image_id' => $id, 'operation' => $request->operation(), 'updated' => 1];
+    if (!$request->coordinates() && !$correct) throw new RuntimeException('Correct existing GPS in the photo editor',409);
+    require_once __DIR__.'/gps_original.php';
+    return osm_write_gps_originals($request->coordinates(),$ids,$correct && count($ids)===1);
 }

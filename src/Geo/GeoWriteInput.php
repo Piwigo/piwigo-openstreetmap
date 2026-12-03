@@ -30,18 +30,7 @@ final class GeoWriteInput
             }
         }
 
-        $id = $payload['image_id'] ?? null;
-        if (!is_int($id) && !is_string($id)) {
-            throw new InvalidArgumentException('Invalid image ID.');
-        }
-        if (!preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
-            throw new InvalidArgumentException('Invalid image ID.');
-        }
-        $imageId = filter_var((string) $id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($imageId === false) {
-            throw new InvalidArgumentException('Image ID is out of range.');
-        }
-
+        $imageId = self::parseImageId($payload['image_id'] ?? null);
         $operation = $payload['operation'] ?? null;
         if ($operation === 'delete') {
             if (array_key_exists('latitude', $payload) || array_key_exists('longitude', $payload)) {
@@ -58,6 +47,22 @@ final class GeoWriteInput
         }
 
         return new self($imageId, 'set', Coordinates::fromInput($payload['latitude'], $payload['longitude']));
+    }
+
+    public static function parseImageId($id): int
+    {
+        if (!is_int($id) && !is_string($id)) {
+            throw new InvalidArgumentException('Invalid image ID.');
+        }
+        if (!preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
+            throw new InvalidArgumentException('Invalid image ID.');
+        }
+        $imageId = filter_var((string) $id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($imageId === false) {
+            throw new InvalidArgumentException('Image ID is out of range.');
+        }
+
+        return $imageId;
     }
 
     public function imageId(): int

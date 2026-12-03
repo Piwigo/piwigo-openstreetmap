@@ -1,13 +1,13 @@
 # R1 – Schreiboperationen und Sicherheitsvertrag
 
-**Stand:** 2026-11-24 · **Status:** Entwurf und erste validierte Domänengrenze, **keine produktive API**
+**Stand:** 02.12.2026 · **Status:** lokal integriert auf Basis von PR #8
 
-## Implementiert auf `rewrite/next-generation`
+## Validierung und Integration
 
 - `src/Geo/Coordinates.php`: endliche Koordinaten, gültiger Wertebereich, 0/0 zulässig.
 - `src/Geo/GeoWriteInput.php`: strikt validierter Schreibbefehl mit positiver dezimaler Bild-ID, explizitem `operation=set|delete`, beiden Pflichtkoordinaten für `set`, keiner Koordinate für `delete`, Zurückweisung unbekannter Parameter.
 - `tests/GeoWriteInputTest.php`: gültige Nullkoordinaten, Löschbefehl und 14 negative Eingabe-/Grenzwertfälle.
-- Noch keine Piwigo-Registrierung, kein Speichervorgang, keine Datenbankmigration.
+- Die Schreibmethode ist im Rewrite registriert und wird im Einzelmodus des Batch-Managers verwendet. Fotoeditor und Sammelbearbeitung rufen denselben Adapter serverseitig auf. Der aktuelle lokale Prüfstand steht in [R1-API-ADAPTER.md](R1-API-ADAPTER.md).
 
 ## Verbindlicher Ablauf jeder künftigen Schreib-API
 
@@ -22,7 +22,7 @@
 
 **Wichtig:** Der reine Validator implementiert Schritte 2, 3, 5, 6, 7 und 8 **nicht**. Es darf daraus kein Sicherheitsfreigabevermerk für das laufende Legacy-Plugin abgeleitet werden.
 
-## Aktuelle Testbelege
+## Historische Tests des Validators
 
 2026-11-24 lokal mit PHP CLI 8.4.24, anhand der zuvor aus GitHub gelesenen bzw. im GitHub-Branch angelegten und für die isolierte Prüfung nachgebildeten Quelltexte:
 
@@ -36,4 +36,4 @@
 
 ## Nächster Schritt
 
-Den API-Vertrag anhand des installierten Piwigo-16-Cores und separat Piwigo 17 prüfen, authentifizierten Adapter und sicher parametrisierte Persistenz in getrennten Testklassen implementieren, negative Tests auf isolierter Dev-Installation ausführen. Bis dahin PR #8 als Draft belassen.
+Die auf Piwigo 16.5.0 und 17.0.0beta1 geprüften Schreib- und Berechtigungsfälle auf der stabilen Piwigo-17-Version wiederholen.

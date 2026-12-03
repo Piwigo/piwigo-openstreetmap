@@ -1,8 +1,9 @@
 # Next-generation rewrite – work in progress
 
 **Repository:** https://github.com/lfflr/piwigo-openstreetmap  
-**Branch:** `rewrite/next-generation`  
-**Status (2026-11-30):** R0 and the dormant R1 adapter remain in [draft PR #8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The first R4 integration is on `rewrite/r4-tag-sync`, based on #8, with local Piwigo 16.5.0 results in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md). Release acceptance is pending.
+**Active checkout:** `rewrite/gps-photo-workflow` at base `60b0081` with local changes.
+
+**Status:** [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) builds on [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The local continuation adds the overview map and per-album compact map. Piwigo 16.5.0 acceptance evidence is recorded in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md).
 
 ## Scope and invariants
 
@@ -33,10 +34,10 @@ The checked `master` files (before this branch) include `main.inc.php`, `maintai
 | Phase | State | Next acceptance step |
 | --- | --- | --- |
 | R0 | Geo foundation implemented in isolation | Rerun the domain tests from a Git checkout. |
-| R1 | Input validation and dormant GPS-write adapter implemented | Verify against the selected Piwigo Core and MariaDB. Integrate the new write path and its callers after acceptance. |
-| R2 | Photo GPS and marker path verified locally | Album and world-map parity, Leaflet refresh and browser tests. |
-| R3 | Pending | GPX, saved places and secure batch GPS changes. |
-| R4 | EXIF import and tag workflow verified locally | Confirm browser behavior and large-library performance, define overwrite semantics, and test the dedicated provider and Piwigo 17. |
+| R1 | GPS write adapter integrated in the photo editor and both batch modes. Verified on Piwigo 16.5.0 and 17.0.0beta1 with MariaDB 11.4.10. | Repeat the browser and access checks on the stable Piwigo 17 release. |
+| R2 | Photo map, scoped overview and per-album compact map verified locally. Viewport loading with at most 1,000 markers per response was verified against 37,104 synthetic photo records, including guest and authenticated visibility checks. All four scopes and GPX authorization were verified in a gallery upgraded to Piwigo 17.0.0beta1. | Measure viewport response times across larger album hierarchies. Verify additional themes and provider compatibility. |
+| R3 | Saved-place assignment and permission-aware GPX overlays verified locally. Existing GPS values and saved places survived an upgrade from Piwigo 16.5.0 to 17.0.0beta1. | Repeat the upgrade and data comparison with stable Piwigo 17. |
+| R4 | EXIF import, simulation, and tag writes verified in the local browser. Prefix and language persistence, simulation, and tag writes were confirmed on an upgrade to Piwigo 17.0.0beta1 using a local mock address provider. The sync uses Piwigo’s built-in tags, with prefix preservation and reuse of existing tags verified without Tag Groups. Address changes replace only assignments created and tracked by the sync. | Verify large-library performance and test the dedicated provider and stable Piwigo 17. |
 | R5 | Pending | Piwigo 16 and 17 acceptance, large galleries, updates, rollback, translations and ZIP packaging. |
 
 ## Test commands
@@ -57,7 +58,7 @@ Current evidence and outstanding integration checks are recorded in [HANDOVER-CU
 
 ## Old-code compatibility
 
-The R4 integration registers `osm.tags.syncChunk` on `ws_add_methods` and replaces the Tags tab’s synchronous loop. The separate R1 GPS write method is still dormant. The existing plugin ID, `osm_conf` and `osm_places` are retained. Functional and security parity remain release requirements.
+The R4 integration registers `osm.tags.syncChunk` on `ws_add_methods` and replaces the Tags tab’s synchronous loop. R1 registers `osm.geo.setCoordinates` and removes the GPS write hook from `pwg.images.setInfo`. The existing plugin ID, `osm_conf` and `osm_places` are retained. Functional and security parity remain release requirements.
 
 ## Documentation and handover workflow (mandatory)
 

@@ -1,41 +1,37 @@
-# R1 – Piwigo-GPS-Schreibadapter: Implementierung und Prüfstatus
+# R1 – GPS-Schreibadapter
 
-**Stand:** 2026-11-24 · **Branch:** `rewrite/next-generation` · **PR:** [#8 (Draft)](https://github.com/lfflr/piwigo-openstreetmap/pull/8)
+**Stand:** 02.12.2026 · **Branch:** `rewrite/gps-photo-workflow` · **Rewrite-Basis:** [PR #8](https://github.com/lfflr/piwigo-openstreetmap/pull/8)
 
-## Implementierung (noch nicht aktiviert)
+## Speicherwege
 
-- `include/ws_geo_write.inc.php` enthält `osm_register_geo_write_method($service)` für die Web-API-Methode `osm.geo.setCoordinates` und den Callback `osm_ws_geo_write($params, $service)`.
-- Registrierung gemäß tatsächlich gelesenem Piwigo-Core `Piwigo/Piwigo`, `include/ws_core.inc.php`: `ws_add_methods`-Event mit `PwgServer::addMethod()`; Callback erhält Parameter und Server; Optionen `admin_only` / `post_only`; `WS_TYPE_ID`.
-- Der Callback prüft zusätzlich `is_admin()`, schließt API-Key-Requests aus und erzwingt einen nichtleeren `pwg_token` im Abgleich mit `get_pwg_token()`.
-- Danach erfolgt `GeoWriteInput::fromPayload()`, Bildexistenzprüfung und ein UPDATE mit ausschließlich validierter Ganzzahl-ID und fest formatierten Zahlen; bei Löschen werden beide GPS-Spalten zu `NULL`. `0/0` ist gültig und wird nicht als Löschung interpretiert.
-- **Bewusste Sicherheitsgrenze:** Es wurde keine Registrierung von `osm_register_geo_write_method` in `main.inc.php` vorgenommen. Der neue Endpunkt ist deshalb im Plugin noch **nicht erreichbar**. Der weiterhin vorhandene Legacy-`ws_invoke_allowed`-Hook ist **nicht** beseitigt; die alte Sicherheitslücke bleibt bis zu einem späteren kontrollierten Umschalten bestehen.
+- Der Fotoeditor speichert per POST und bietet einen POST-Knopf zum Entfernen der Koordinaten. Bei einem Foto ohne Koordinaten bleiben die Eingabefelder leer.
+- Die Sammelbearbeitung (`OSM GeoTag`) schreibt ein Koordinatenpaar für die ausgewählten Fotos. Der Adapter prüft vor dem Update die gesamte Auswahl.
+- Im Einzelmodus ruft Piwigos Speicher-Hook `osm.geo.setCoordinates` für geänderte GPS-Felder auf. „Speichern“ und „Alle Fotos speichern“ zeigen den GPS-Status pro Foto an. Piwigo speichert die übrigen Metadaten zuerst. Schlägt das GPS-Speichern fehl, bleibt die GPS-Änderung für einen erneuten Versuch erhalten.
+- Der Adapter validiert positive Bild-IDs und endliche Koordinaten in den Wertebereichen ±90° und ±180°. `0, 0` wird gespeichert. Zwei leere Felder in den Formularen oder die API-Operation `delete` setzen beide Spalten auf `NULL`.
 
-## Ausgeführte lokale Prüfungen
+## Berechtigungen
 
-**PHP CLI 8.4.24**, 2026-11-24. Testmaterial unter `/mnt/data/piwigo-r1`, aus den im Repository vorliegenden Quelltexten manuell als lokale Kopien hergestellt. Der Container kann `raw.githubusercontent.com` wegen DNS-Auflösungsfehlern nicht direkt abrufen. Die Identität der lokalen Kopie mit einem vollständigen Git-Checkout ist **nicht kryptographisch nachgewiesen**.
+- POST, Administratorsitzung und ein gültiger `pwg_token` sind Pflicht. API-Schlüssel und Gast- oder Benutzerkonten haben keine GPS-Schreibrechte. Der Community-Batch-Manager bietet keine GPS-Schreibaktion.
+- Piwigo prüft die Sichtbarkeitsstufe des Fotos und den Zugriff auf mindestens eines seiner zugeordneten Alben. Bei Fotos ohne Zuordnung genügt die erforderliche Sichtbarkeitsstufe. Der Adapter berechnet die Albumrechte direkt, weil die Verwaltung den Berechtigungscache der Galerie nicht immer lädt.
+- `main.inc.php` registriert `osm.geo.setCoordinates` über `ws_add_methods`. Der alte GPS-Hook in `pwg.images.setInfo` wurde entfernt. Die Datenbankstruktur, vorhandene GPS-Werte und Orts-Presets werden übernommen.
 
-- `php -l` für drei Dateien in `src/Geo/`, `include/ws_geo_write.inc.php` sowie `tests/GeoApiAdapterTest.php`, `tests/GeoExtendedTest.php` und `tests/GeoWriteInputTest.php`: **7/7 ohne Syntaxfehler**.
-- `php tests/GeoApiAdapterTest.php`: **OK** (Fake-Piwigo-Server und Fake-Datenbank, kein echter Core). Abgedeckt: Registrierungsoptionen, Gast-/API-Key-Ablehnung, fehlender/falscher Token, ungültige Koordinaten/IDs, Bild fehlt, Nullkoordinaten, Löschen zu `NULL`, simuliertes Datenbankversagen.
-- `php tests/GeoExtendedTest.php`: **35 Assertions bestanden**.
-- `php tests/GeoWriteInputTest.php`: **19 Assertions bestanden**.
+## Lokale Prüfung mit Piwigo 16.5.0
 
-Ein früherer erster Testlauf zeigte eine überflüssige PHP-`use`-Warnung und einen fehlenden `WS_TYPE_ID`-Stub in der auf GitHub abgelegten Testdatei. Beides wurde auf dem Entwicklungsbranch korrigiert; erneuter lokaler Lauf erfolgreich.
+- Piwigo 16.5.0, PHP 8.3.37, MariaDB 11.4.10 und Chrome. Drei temporäre Fotoeinträge auf einem vorhandenen künstlichen Test-JPEG in zwei temporären Alben. Die Requests liefen ausschließlich gegen `127.0.0.1`.
+- Fotoeditor und Sammelbearbeitung setzten und löschten Koordinaten. Die Datenbank bestätigte Nullwerte als Koordinaten, die Löschung als `NULL` sowie unveränderte Fotos bei ungültigen Koordinaten, fehlendem oder falschem Token und gesperrtem Album. Die gemischte Sammelauswahl wurde ohne Teiländerung abgewiesen.
+- Chrome bestätigte „Speichern“ und „Alle Fotos speichern“ im Einzelmodus. Ein ungültiges Koordinatenpaar wurde angezeigt und konnte korrigiert werden. Die anschließend gespeicherten Werte und das Löschen wurden in der Datenbank geprüft.
+- Der Dienst wies Gäste, normale Konten und einen gültigen Administrator-API-Schlüssel ab. Ein Administrator mit niedriger Sichtbarkeitsstufe durfte ein Foto mit höherer Stufe nicht ändern. Die Freigabe eines privaten Albums wirkte in derselben Sitzung. Die temporären Fotos, Alben, Konten und der Schlüssel wurden entfernt.
+- Die vier Geo-CLI-Tests und die Syntaxprüfungen waren erfolgreich.
 
-**Nicht ausgeführt:** Checkout-basierter GitHub-Test, Piwigo-16/17-Laufzeit-/Browserintegration, echte MariaDB, reale Auth-/CSRF-Negativtests, bestehende UI-Tests, Migrations- und Rollbacktests. Es gibt keinen installierbaren Neubau und keine Release-Freigabe.
+## Lokale Prüfung mit Piwigo 17.0.0beta1
 
-## Geprüfte Referenzen
+- Offizielles [Beta-Paket](https://piwigo.org/forum/d/35006) unter `C:\Projekte\Piwigo\OSM-Testgalerie17`, mit PHP 8.3.37 und separatem MariaDB-11.4.10-Prozess. Web-Port 18768 und Datenbank-Port 13317 lauschten ausschließlich auf Loopback. Plugin-Stand war `rewrite/gps-photo-workflow` auf `60b0081` mit den lokalen Rewrite-Änderungen.
+- Fotoeditor, Sammelbearbeitung und Einzelmodus speicherten und löschten GPS-Koordinaten auf künstlichen Fotos. Geprüft wurden `0, 0`, ein Breitengrad oder Längengrad von null, ungültige und unvollständige Paare sowie unveränderte Daten bei abgewiesenen Aktionen. In der Sammelbearbeitung blieb bei einer gemischten Auswahl auch das freigegebene Foto unverändert.
+- Gast und normales Konto konnten keine GPS-Werte ändern. Ein gültiger Admin-API-Schlüssel wurde für GPS abgewiesen. Fehlende und falsche Sitzungstoken sowie GET-Schreibversuche wurden abgewiesen. Die Zugriffsbeschränkung bei höherer Foto-Sichtbarkeitsstufe und der Entzug eines privaten Albums in derselben Sitzung wurden bestätigt.
+- Chrome bestätigte Speichern und Löschen im Fotoeditor, die Auswahl eines gespeicherten Ortes und das Löschen in der Sammelbearbeitung sowie „Speichern“ und „Alle Fotos speichern“ im Einzelmodus. Der Einzelmodus zeigte einen ungültigen Wert an und erlaubte den erneuten Versuch.
+- Die Vorlage für gespeicherte Orte in der Sammelbearbeitung wurde angepasst, um eine Smarty-Deprecation zu beseitigen. Die vier Geo-CLI-Tests waren erfolgreich. Die Prüfung deckt die Beta ab. Eine spätere stabile Piwigo-17-Version braucht eine erneute Abnahme.
+- Künstliche Fotos, Alben, Konten, API-Schlüssel, Orts-Preset und Chrome-Profile wurden entfernt. Web- und Datenbankprozess der Beta wurden beendet. Die Prüfskripte liegen im `tmp`-Verzeichnis der separaten Instanz.
 
-- [Piwigo-Core: Web-Service-Server](https://github.com/Piwigo/Piwigo/blob/master/include/ws_core.inc.php), darunter `PwgServer::run`, `addMethod`, `invoke` und `isAuthorizedMethodForAPIKEY`.
-- [Piwigo-Core: Web-Service-Methodenregistrierung](https://github.com/Piwigo/Piwigo/blob/master/ws.php).
-- [Piwigo-Core: Bilder-Web-API](https://github.com/Piwigo/Piwigo/blob/master/include/ws_functions/pwg.images.php), unter anderem `ws_images_setInfo`.
-- [Piwigo Web API Dokumentation](https://github.com/Piwigo/Piwigo/wiki/Piwigo-Web-API): API-Key-Verhalten ab Piwigo 16 und `X-PIWIGO-API`-Header.
+## Upgrade mit vorhandenen Daten
 
-**Wichtig:** Das gelesene Core-`master` ist nicht automatisch identisch mit den Release-Tags 16.x und 17.x. Die Implementierung muss auf den konkret unterstützten Versionen getestet werden.
-
-## Nächste Arbeit
-
-1. Quelltexte aus echtem Git-Checkout prüfen und Tests erneut ausführen.
-2. Piwigo-16- und Piwigo-17-Testinstanzen oder entsprechende Release-Tags verwenden; Methodenregistrierung, Tokenannahmen, Datenbankantworten und API-Key-Ausschluss überprüfen.
-3. Bestehenden Legacy-Schreib-Hook nach erfolgreicher API-Integration entfernen (nicht vorher); Lesekarten dürfen dadurch nicht beeinträchtigt werden.
-4. Für R1 Erweiterungen sicherer Persistenz und Transaktionen inklusive realer negativer Datenbanktests vorbereiten.
-5. **PR #8 Draft belassen, nicht auf `master` mergen, keine ZIPs als RC veröffentlichen.**
+Eine getrennte Kopie der lokalen Piwigo-16.5.0-Galerie wurde mit dem [offiziellen Beta-Paket](https://piwigo.org/forum/d/35006) auf 17.0.0beta1 aktualisiert. Die Migrationsschritte 182 und 183 liefen über Piwigos Upgrade-Feed. Die zwölf vorhandenen GPS-Datensätze, zwei zusätzliche Fotofälle, zwei in der 16er-Kopie angelegte Orte und 24 Albumzuordnungen waren nach dem Upgrade identisch. Ortsverwaltung, Ortsauswahl der Sammelbearbeitung, Fotokarte und Albumübersicht lasen die erhaltenen Daten. Ablauf und Bereinigung stehen in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md).
