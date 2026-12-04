@@ -4,9 +4,9 @@
 
 **Entwicklungsrepository:** [lfflr/piwigo-openstreetmap](https://github.com/lfflr/piwigo-openstreetmap)
 
-**Aktiver Branch:** `rewrite/gps-photo-workflow` · [Draft-PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18)
+**Arbeitsbasis:** `master` im Fork. Am 04.12.2026 wurde der Rewrite per Fast-Forward von `d94758f` auf `af9d941` übernommen. Der Release-Tag `16.f` bezeichnet weiter den Paketstand `ca23535`.
 
-**Ausgangscommit:** `60b0081`. Der Checkout war zu Beginn sauber. Die lokale Fortsetzung baut über [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) auf [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) auf. Alle drei PRs waren auf GitHub als Draft gekennzeichnet. Die [GitHub-Syntaxprüfung für `60b0081`](https://github.com/lfflr/piwigo-openstreetmap/actions/runs/46427675666) war erfolgreich. Der geprüfte Rewrite-Dateistand ist als `dad0b46` im Draft-PR gesichert. Die lokale Release-Kopie verwendet denselben Dateibaum unter der Prüfmarke `release-check/16.5.0-d01b1cd`.
+**Abgeschlossene Fork-PRs:** GitHub führt die Rewrite-Basis [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) als gemergt. Der Tag-Sync [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) und der GPS-Foto-Workflow [#18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) wurden geschlossen, nachdem ihre Commits vollständig in `master` enthalten waren. Für diesen Rewrite ist nur noch der [Upstream-PR #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303) als Draft offen. Sein Quellbranch ist `lfflr:rewrite/gps-photo-workflow`.
 
 **Fork-Ursprung:** [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap)
 
@@ -20,6 +20,10 @@ Das Release-ZIP `piwigo-openstreetmap-16.f.zip` hat die SHA-256-Prüfsumme `1a63
 - **Update von 16.e auf 16.f unter Piwigo 16.5.0:** Der gespeicherte Reverse-Endpunkt blieb im Formular und in der Datenbank exakt erhalten. Galeriedaten und Originaldateien entsprachen dem Stand vor dem Update.
 - **Codeprüfungen:** PHP-Lint für alle 92 versionierten PHP-Dateien und alle vier Repository-Tests mit PHP 8.3.37 erfolgreich.
 - **Offen:** Paketprüfung mit stabilem Piwigo 17. Die früheren Paketprüfungen auf 17.0.0beta1 beziehen sich auf 16.c.
+
+## Frühere Teststände und Entwicklungsverlauf
+
+Die folgenden Befunde und offenen Punkte beziehen sich jeweils auf den genannten Prüfstand. Die heutigen Aufgaben stehen unter [Nächster Arbeitsblock](#nächster-arbeitsblock).
 
 ### Lokales Paket 16.e · 04.12.2026
 
@@ -332,18 +336,6 @@ Je Bereich eine Aufwärmnavigation und drei gemessene Browseraufrufe. Die Zeit r
 | Frühere lokale Testläufe | Am 24.11.2026 unter PHP CLI 8.4.24 dokumentiert. `GeoSmokeTest` erfolgreich, `GeoExtendedTest` 35 Assertions, `GeoWriteInputTest` 19 Assertions, `GeoApiAdapterTest` mit simuliertem Piwigo-Core und simulierter Datenbank erfolgreich. Diese Läufe verwendeten lokale Kopien ohne verifizierte Übereinstimmung mit dem Git-Checkout. |
 | Prüfung am 25.11.2026 | Git-Checkout und Branch-Diff geprüft. Bootstrap, Plugin-Lebenszyklus und Legacy-Schreib-Hook sind gegenüber `master` unverändert. PHP-CLI fehlte in der Arbeitsumgebung, daher keine neue Ausführung der vier PHP-Tests. |
 | Offene Abnahme | Die vier PHP-Tests aus einem echten Checkout ausführen. Piwigo-Core, MariaDB, Browser, Migration/Rollback, Piwigo-16/17-Kompatibilität und Live-Nominatim sind noch nicht nachgewiesen. |
-
-## Offene Pull Requests
-
-| PR | Thema | Rolle für die Fortsetzung |
-| --- | --- | --- |
-| [#2](https://github.com/lfflr/piwigo-openstreetmap/pull/2) | Orts-Presets absichern | Legacy-Korrektur, eigenes Review |
-| [#3](https://github.com/lfflr/piwigo-openstreetmap/pull/3) | Reverse-Geocoding-Antworten pro Foto behandeln | Legacy-Korrektur, eigenes Review |
-| [#4](https://github.com/lfflr/piwigo-openstreetmap/pull/4) | Regex in Leaflet Search | Separater Draft |
-| [#5](https://github.com/lfflr/piwigo-openstreetmap/pull/5) | Einstellungsformular validieren | Legacy-Korrektur, eigenes Review |
-| [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8) | Neuentwicklung R0/R1 | Basis des Rewrites |
-| [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) | Tag-Sync in Paketen | Auf Basis von #8 |
-| [#18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) | EXIF, Fotokarte und Adress-Tags | Auf Basis von #17 und Ausgangspunkt der lokalen Fortsetzung |
 
 ## Nächster Arbeitsblock
 

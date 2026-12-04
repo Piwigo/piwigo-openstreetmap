@@ -1,9 +1,8 @@
-# Next-generation rewrite – work in progress
+# Rewrite architecture and remaining checks
 
-**Repository:** https://github.com/lfflr/piwigo-openstreetmap  
-**Active checkout:** `rewrite/gps-photo-workflow` · [released fork package 16.f](https://github.com/lfflr/piwigo-openstreetmap/releases/tag/16.f) · [upstream draft #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303).
+The fork adopted the rewrite on `master` at `af9d941`. The original fork PRs [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8), [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) are closed. Upstream review continues in [draft PR #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303).
 
-**Status:** [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) builds on [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8). The branch includes the overview, compact album map, GPS writing to original JPEGs and native Piwigo address tags. Piwigo 16.5.0 acceptance evidence is recorded in [HANDOVER-CURRENT.md](HANDOVER-CURRENT.md).
+[Release 16.f](https://github.com/lfflr/piwigo-openstreetmap/releases/tag/16.f) was verified on Piwigo 16.5.0. See the [handover](HANDOVER-CURRENT.md) for the installation, update and feature checks.
 
 ## Scope and invariants
 

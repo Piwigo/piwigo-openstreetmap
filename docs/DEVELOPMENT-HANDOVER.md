@@ -1,4 +1,6 @@
-# piwigo-openstreetmap – Entwicklungsübergabe
+# piwigo-openstreetmap – Archiv der Legacy-Analyse
+
+Die [aktuelle Übergabe](HANDOVER-CURRENT.md) beschreibt den übernommenen Rewrite auf `master`. Diese Analyse dokumentiert die frühere Codebasis.
 
 **Dokumentationsstand:** 2026-11-24  
 **Entwicklungsrepository:** https://github.com/lfflr/piwigo-openstreetmap  

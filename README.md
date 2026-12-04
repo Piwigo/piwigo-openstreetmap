@@ -42,7 +42,7 @@ If the provider returns HTTP 429 or 503, the job pauses on the current photo and
 
 ## Development and documentation
 
-The [current handover](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. The active branch is `rewrite/gps-photo-workflow`. Upstream review is tracked in [draft PR #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303).
+The fork maintains the rewrite on `master`. Fork PRs [#8](https://github.com/lfflr/piwigo-openstreetmap/pull/8), [#17](https://github.com/lfflr/piwigo-openstreetmap/pull/17) and [#18](https://github.com/lfflr/piwigo-openstreetmap/pull/18) are closed. The upstream submission remains open as [draft PR #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303). See the [handover](docs/HANDOVER-CURRENT.md) for test results and the [rewrite plan](docs/REWRITE-PLAN.md) for outstanding checks.
 
 Project issues: [lfflr/piwigo-openstreetmap/issues](https://github.com/lfflr/piwigo-openstreetmap/issues).  
 Original documentation: [upstream wiki](https://github.com/Piwigo/piwigo-openstreetmap/wiki).  
