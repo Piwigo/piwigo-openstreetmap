@@ -12,6 +12,14 @@
 
 ## Stand und Prüfnachweise
 
+### Release-ZIP 16.c auf Piwigo 17.0.0beta1 · 04.12.2026
+
+Zwei getrennte Wegwerfkopien der lokalen 17er-Upgrade-Galerie meldeten über die Galerie-API jeweils 17.0.0beta1. Beide erhielten das unter 16.5.0 geprüfte ZIP vom lokalen Paketdienst. Die SHA-256 entsprach dem unten dokumentierten Paketstand.
+
+- **Neuinstallation bestanden.** Aus der ersten Kopie wurden Plugin-Dateien, Registrierung, OSM-Tabellen, OSM-Einstellungen und Karten-Einstieg vor dem Test entfernt. Piwigos Erweiterungsverwaltung entpackte das Paket. Nach der Aktivierung meldete Piwigo 16.c. Standardkonfiguration, Ortstabelle, Karten-Einstieg, GPS-Schreibadapter und Tag-Sync waren vorhanden. Foto-GPS, native Tags, Zuordnungen und vorhandene Originaldateien entsprachen dem Ausgangsbestand.
+- **Update von 16.b bestanden.** Die zweite Kopie enthielt die aktive Vorversion und künstliche Prüfdaten einschließlich zweier hierarchisch verknüpfter Orte. Piwigo zeigte das Update an, lud das ZIP bei der Installation einmal und meldete danach 16.c als aktiv. Das Update-Angebot verschwand. Einstellungen, Orte, Foto-GPS, Tags und Zuordnungen blieben erhalten, die vorhandenen Originaldateien waren bytegleich. Die obsolete Legacy-Datei wurde entfernt.
+- Die temporären Kopien und Dienste wurden aufgeräumt. Die Paketabnahme unter stabilem Piwigo 17 bleibt offen. [Installationsanleitung für Piwigo 16.5.0](INSTALLATION-16.5-DE.md)
+
 ### Verfügbarkeit für die Paketabnahme unter Piwigo 17 · 04.12.2026
 
 Die frisch abgerufene [offizielle Versionsliste](https://piwigo.org/download/all_versions.php) beginnt mit 16.5.0. Piwigo führt 17.0.0beta1 als Vorabversion ([Ankündigung](https://piwigo.org/forum/d/35006)). Auch die lokale 17er-Testgalerie enthält laut PHPWG_VERSION diese Beta. Die SHA-256 des lokalen 16.c-ZIPs stimmt mit der Paketabnahme unter 16.5.0 überein. Für die stabile 17er-Version bleiben beide Prüfungen offen: Neuinstallation des ZIPs und Update von 16.b in je einer separaten lokalen Kopie.
