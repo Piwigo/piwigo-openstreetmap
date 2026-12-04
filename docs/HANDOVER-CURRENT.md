@@ -12,6 +12,14 @@
 
 ## Stand und Prüfnachweise
 
+### Lokales Paket 16.e · 04.12.2026
+
+Paketquelle `1106574`, SHA-256 `6449c7457d80c75a52e954dfd14dc938a851f7104f23bca7d766eed2c6dea55b`. Im Plugin-Header sind der ursprüngliche Autor und lfflr für den Rewrite angegeben.
+
+In einer separaten Piwigo-16.5.0-Kopie wurde der Tags-Tab unter 16.d mit deaktivierter Template-Neukompilierung geladen, anschließend 16.e eingespielt. Mit einem gewöhnlichen Administratorkonto bestand der native Formularlauf ohne JavaScript über 52 künstliche GPS-Fotos. Start und schrittweises Fortsetzen nutzten dieselbe Auftragsverwaltung wie der Webservice. Chrome bestand die automatische GPS-Simulation ohne Anbieter sowie den Schreiblauf mit lokalem Adressdienst (52 Foto-Tag-Zuordnungen). Der Webmaster kann den Reverse-Endpunkt im Tags-Tab speichern, wenn keine lokale Konfiguration ihn vorgibt. Das neue Tag-Formular und die versionierten Skripte vermeiden eine Wiederverwendung des alten Startverhaltens. Die genaue Ursache auf der gemeldeten Installation wurde nicht überprüft.
+
+Gäste erhielten beim Direktaufruf der Weltkarte sowie der zugehörigen Marker- und GPX-Daten HTTP 403. Der Weltkartenknopf war ausgeblendet. In Chrome zeigte die Albumübersicht die 52 Testfotos mit Vorschaubildern auf Seiten zu 25, 25 und 2. Zurückblättern und Rücksprung auf die erste Seite nach Zoom bestanden. Paket nur lokal, temporäre Dienste beendet. Für 16.e steht die Prüfung auf Piwigo 17 aus.
+
 ### Release-ZIP 16.c auf Piwigo 17.0.0beta1 · 04.12.2026
 
 Zwei getrennte Wegwerfkopien der lokalen 17er-Upgrade-Galerie meldeten über die Galerie-API jeweils 17.0.0beta1. Beide erhielten das unter 16.5.0 geprüfte ZIP vom lokalen Paketdienst. Die SHA-256 entsprach dem unten dokumentierten Paketstand.
