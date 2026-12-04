@@ -12,6 +12,10 @@
 
 ## Stand und Prüfnachweise
 
+### Verfügbarkeit für die Paketabnahme unter Piwigo 17 · 04.12.2026
+
+Die frisch abgerufene [offizielle Versionsliste](https://piwigo.org/download/all_versions.php) beginnt mit 16.5.0. Piwigo führt 17.0.0beta1 als Vorabversion ([Ankündigung](https://piwigo.org/forum/d/35006)). Auch die lokale 17er-Testgalerie enthält laut PHPWG_VERSION diese Beta. Die SHA-256 des lokalen 16.c-ZIPs stimmt mit der Paketabnahme unter 16.5.0 überein. Für die stabile 17er-Version bleiben beide Prüfungen offen: Neuinstallation des ZIPs und Update von 16.b in je einer separaten lokalen Kopie.
+
 ### Lokales Release-ZIP 16.c auf Piwigo 16.5.0 · 04.12.2026
 
 Paketquelle ist `a60e52d69a08d6123c5cca3d7c77f1db5bb36cc6` auf dem Rewrite-Zweig. Das lokale Archiv `Release-Pakete/piwigo-openstreetmap-16.c.zip` enthält 243 Dateien unter dem bisherigen Plugin-Verzeichnis, einschließlich Lizenz und Drittanbieter-Ressourcen. Der Paketheader trägt `16.c`. Die Verzeichnisse `.github`, `docs` und `tests` sind vom Paket ausgenommen. Größe 985.904 Bytes, SHA-256 `97f49d60a18c079fc437502c5cc51a6fd1af387c877e5956a0e7429a2a5a5e77`. Ein zweiter Build aus derselben Quelle ergab identische Bytes.
