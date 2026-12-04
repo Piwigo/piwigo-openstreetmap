@@ -44,7 +44,7 @@ If the provider returns HTTP 429 or 503, the job pauses on the current photo and
 
 ## Development and documentation
 
-The [current handover](docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. Piwigo 16.5.0 release acceptance is in progress. Piwigo 17 upgrade evidence currently covers 17.0.0beta1.
+The [current handover](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. Piwigo 16.5.0 release acceptance is in progress. Piwigo 17 upgrade evidence currently covers 17.0.0beta1.
 
 Project issues: [lfflr/piwigo-openstreetmap/issues](https://github.com/lfflr/piwigo-openstreetmap/issues).  
 Original documentation: [upstream wiki](https://github.com/Piwigo/piwigo-openstreetmap/wiki).  
