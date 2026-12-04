@@ -215,6 +215,7 @@ EOF;
     // delete configuration
     conf_delete_param('osm_conf');
     conf_delete_param('osm_tag_sync_options');
+    conf_delete_param('osm_reverse_url');
     conf_delete_param('osm_tag_sync_schema');
 
     // delete table

@@ -103,6 +103,22 @@ display_select_cat_wrapper($query,
                            'categories',
                            false);
 
+$can_configure_endpoint = is_webmaster() && !isset($conf['osm_geocoding_endpoint']);
+if ($can_configure_endpoint && isset($_POST['osm_save_endpoint']))
+{
+  check_pwg_token();
+  $url = is_string($_POST['osm_reverse_url'] ?? null) ? trim(stripslashes($_POST['osm_reverse_url'])) : null;
+  if ($url === '' || osm_sync_valid_endpoint($url) !== null)
+  {
+    conf_update_param('osm_reverse_url', $url, true, 'pwg_db_real_escape_string');
+    $page['infos'][] = l10n('Your configuration settings are saved');
+  }
+  else
+  {
+    $page['errors'][] = l10n('Invalid data');
+  }
+}
+
 // Send value to templates
 $template->assign(
 	array(
@@ -113,7 +129,9 @@ $template->assign(
 		'language_options' 		=> $languages,
 		'language_selected'		=> $sync_options['language'],
 		'PWG_TOKEN'			=> get_pwg_token(),
-		'OSM_SYNC_AVAILABLE'		=> osm_sync_endpoint() !== null,
+		'OSM_CAN_CONFIGURE_ENDPOINT' => $can_configure_endpoint,
+        'OSM_REVERSE_URL' => $can_configure_endpoint ? conf_get_param('osm_reverse_url', '') : '',
+        'OSM_SYNC_AVAILABLE'		=> osm_sync_endpoint() !== null,
 		'OSM_SYNC_URL' => get_root_url().'ws.php?format=json',
 	)
 );

@@ -35,7 +35,7 @@ function osm_public_menu_link($menu)
 {
     global $conf;
 
-    if ($menu[0]->get_id() !== 'menubar' || !($block = $menu[0]->get_block('mbMenu')))
+    if (is_a_guest() || $menu[0]->get_id() !== 'menubar' || !($block = $menu[0]->get_block('mbMenu')))
     {
         return;
     }

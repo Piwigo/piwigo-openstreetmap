@@ -36,7 +36,7 @@ function osm_render_photo_location()
     $album = $page['category'] ?? null;
     $overview = $album
         ? osm_public_overview_url(make_index_url(array('section' => 'categories', 'category' => $album)), 'album')
-        : osm_public_overview_url(make_index_url(array('section' => 'categories')), 'all');
+        : (is_a_guest() ? null : osm_public_overview_url(make_index_url(array('section' => 'categories')), 'all'));
 
     $template->set_filename('osm_photo_location', __DIR__.'/template/osm-picture.tpl');
     $template->assign(array(

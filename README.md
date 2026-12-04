@@ -17,7 +17,7 @@ git clone --branch rewrite/gps-photo-workflow https://github.com/lfflr/piwigo-op
 
 ## Maps and GPS editing
 
-The photo page displays the GPS marker and, when available, the address from the local geocoding cache. The overview loads markers for the visible map area. Choose the current selection, current album, parent album or all visible photos. Photo and GPX visibility follows the viewer’s album access and privacy level.
+The photo page displays the GPS marker and, when available, the address from the local geocoding cache. The overview loads markers for the visible map area. Choose the current selection, current album, parent album or all visible photos. The gallery-wide map requires sign-in. Below the overview, visitors can browse the photos in the current viewport, 25 per page. Photo and GPX visibility follows the viewer’s album access and privacy level.
 
 To locate photos from a camera without GPS, save a named place with its coordinates, select the photos in the Batch Manager, choose **OSM GeoTag** and apply the place. Each eligible JPEG gets a one-time copy of the position in its original EXIF metadata and in Piwigo. The batch skips photos with coordinates already recorded in either location. To correct an existing position, open the individual photo editor and explicitly enable GPS correction.
 
@@ -33,6 +33,8 @@ $conf['osm_geocoding_user_agent'] = 'My Piwigo gallery (contact@example.org)';
 ```
 
 The [public OpenStreetMap Nominatim service](https://operations.osmfoundation.org/policies/nominatim/) restricts bulk geocoding and is unavailable to this workflow. Selected photos' GPS coordinates are sent to the configured provider. Only use a provider permitted to receive that data.
+
+A webmaster can also save the reverse endpoint in the **Tags** tab when local configuration does not specify it. Without a provider, administrators can run a GPS-only simulation to count geolocated photos. A write run requires the provider.
 
 In the **Tags** tab, save your preferences or start a sync. The browser runs one batch at a time and shows progress. You can pause after the current batch, close the page, and resume from the stored progress as the same administrator. Clearing progress removes the job record. Tags already written remain on the photos. Successful address responses are cached for 30 days and reused for the same coordinates, language and endpoint.
 

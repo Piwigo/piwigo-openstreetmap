@@ -84,3 +84,12 @@
   gap: .35rem;
   margin-bottom: .65rem;
 }
+
+.osm-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+}
+.osm-photo-grid a { min-width: 0; overflow-wrap: anywhere; }
+.osm-photo-grid img { display: block; width: 100%; height: 7rem; object-fit: contain; }

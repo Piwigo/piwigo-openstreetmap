@@ -7,6 +7,46 @@
   const {extent, endpoint, tracksEndpoint, tiles, attribution, noWrap} = config;
   const status = document.getElementById('osm-overview-status');
   const more = document.getElementById('osm-overview-more');
+  const gallery = document.getElementById('osm-view-photos');
+  async function loadPage(request, page) {
+    const grid = gallery.querySelector('.osm-photo-grid');
+    const notice = gallery.querySelector('[role=status]');
+    const prev = gallery.querySelector('[data-prev]');
+    const next = gallery.querySelector('[data-next]');
+    prev.disabled = next.disabled = true;
+    notice.textContent = status.dataset.loading;
+    try {
+      const url = endpoint + '&osm_gallery=1&osm_view=' + request.bounds + '&osm_after=' + request.cursors[page];
+      const response = await fetch(url, {mode: 'same-origin', signal: request.controller.signal});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (view !== request) return;
+      grid.replaceChildren(...data.photos.map(([, , title, href, thumbnail]) => {
+        const link = document.createElement('a');
+        link.href = href;
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = '';
+        img.src = thumbnail;
+        link.append(img, document.createTextNode(title));
+        return link;
+      }));
+      request.page = page;
+      request.cursors[page + 1] = data.next;
+      notice.textContent = data.photos.length ? (page * 25 + 1) + '–' + (page * 25 + data.photos.length) : status.dataset.empty;
+      next.disabled = data.next === null;
+      prev.disabled = page === 0;
+    } catch {
+      if (view !== request) return;
+      notice.textContent = status.dataset.error;
+      prev.disabled = request.page === 0;
+      next.disabled = request.cursors[request.page + 1] == null;
+    }
+  }
+  if (gallery) {
+    gallery.querySelector('[data-prev]').onclick = () => loadPage(view, view.page - 1);
+    gallery.querySelector('[data-next]').onclick = () => loadPage(view, view.page + 1);
+  }
   let map;
   let view;
   let timer;
@@ -134,8 +174,13 @@
     function refresh() {
       clearTimeout(timer);
       view?.controller.abort();
-      const request = {bounds: viewport(), controller: new AbortController(), count: 0, next: null};
+      const request = {bounds: viewport(), controller: new AbortController(), count: 0, next: null, page: 0, cursors: [0]};
       view = request;
+      if (gallery) {
+        gallery.querySelector('.osm-photo-grid').replaceChildren();
+        gallery.querySelector('[role=status]').textContent = '';
+        gallery.querySelectorAll('button').forEach(button => { button.disabled = true; });
+      }
       map.closePopup();
       markers.clearLayers();
       more.hidden = true;
@@ -146,7 +191,10 @@
       }
       status.textContent = status.dataset.loading;
       container.setAttribute('aria-busy', 'true');
-      timer = setTimeout(() => load(markers, request, 0), 150);
+      timer = setTimeout(() => {
+        load(markers, request, 0);
+        if (gallery) loadPage(request, 0);
+      }, 150);
     }
 
     map.on('moveend', refresh);

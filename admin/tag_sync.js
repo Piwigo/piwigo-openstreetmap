@@ -20,8 +20,8 @@
   function render() {
     clearTimeout(retryTimer);
     const retryDelay = (job?.retry_at ?? 0) * 1000 - Date.now();
-    start.disabled = !available || pending || running || Boolean(job && !job.done);
-    resume.disabled = !available || pending || running || !job || job.done || retryDelay > 0;
+    start.disabled = (!available && !form.elements.simulate.checked) || pending || running || Boolean(job && !job.done);
+    resume.disabled = (!available && !job?.offline) || pending || running || !job || job.done || retryDelay > 0;
     if (retryDelay > 0) retryTimer = setTimeout(render, Math.min(retryDelay, 2147483647));
     pause.disabled = !running;
     discard.disabled = pending || running || !job;
@@ -31,7 +31,8 @@
     progress.max = Math.max(job.total, job.processed, 1);
     progress.value = job.done ? progress.max : job.processed;
     counts.textContent = `${job.processed} / ${job.total}`;
-    for (const field of ['matched', 'cache_hits', 'exif_found', 'cleaned', 'errors', 'warnings']) {
+    result.querySelector('[data-offline]').hidden = !job.offline;
+    for (const field of ['matched', 'cache_hits', 'exif_found', 'cleaned', 'errors', 'warnings', 'gps_only']) {
       result.querySelector(`[data-count="${field}"]`).textContent = job[field] ?? 0;
     }
     const state = job.done ? 'done' : (running ? 'running' : 'paused');
@@ -90,6 +91,7 @@
     }
   }
 
+  form.elements.simulate.addEventListener('change', render);
   start.addEventListener('click', () => {
     if (form.reportValidity()) run('start');
   });

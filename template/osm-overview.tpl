@@ -33,6 +33,14 @@
          data-more="{'OSM_OVERVIEW_MORE_HINT'|translate|escape:'html'}"
          data-empty="{'OSM_OVERVIEW_VIEW_EMPTY'|translate|escape:'html'}"
          data-error="{'OSM_OVERVIEW_LOAD_ERROR'|translate|escape:'html'}"></p>
+      {if !$OSM_OVERVIEW_BANNER}
+        <section id="osm-view-photos" aria-label="{'Photos'|translate|escape:'html'}">
+          <div class="osm-photo-grid"></div>
+          <p role="status"></p>
+          <button type="button" data-prev disabled>{'Previous'|translate}</button>
+          <button type="button" data-next disabled>{'Next'|translate}</button>
+        </section>
+      {/if}
       <button type="button" id="osm-overview-more" hidden>{'OSM_OVERVIEW_MORE'|translate}</button>
     {/if}
     {if $OSM_OVERVIEW_HAS_TRACKS}

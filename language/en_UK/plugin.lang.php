@@ -244,3 +244,9 @@ $lang['OSM_SETTINGS_SIZE_INVALID'] = 'Check the map height, width, and initial z
 $lang['OSM_SETTINGS_ALBUM_REQUIRED'] = 'Select at least one album for the map banner.';
 $lang['OSM_ALBUM_BANNER'] = 'Compact album map';
 $lang['OSM_ALBUM_BANNER_ALBUMS'] = 'Select albums for the compact map';
+
+$lang['OSM_SYNC_PROVIDER_URL'] = 'Reverse URL of your geocoding service';
+
+$lang['OSM_SYNC_OFFLINE_HINT'] = 'Without a geocoding service, simulation checks which photos have GPS. For address tags, the webmaster must configure a dedicated Nominatim-compatible reverse endpoint.';
+
+$lang['OSM_SYNC_GPS_ONLY'] = 'Photos with GPS (no address lookup)';

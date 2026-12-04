@@ -20,6 +20,13 @@ function osm_refresh_overview_permissions(): void
 
     if (isset($_GET['osm_overview']) || isset($_GET['osm_overview_data']) || isset($_GET['osm_overview_tracks']))
     {
+        if (is_a_guest() && in_array('all', array($_GET['osm_overview'] ?? null,
+            $_GET['osm_overview_data'] ?? null, $_GET['osm_overview_tracks'] ?? null), true))
+        {
+            http_response_code(403);
+            header('Cache-Control: private, no-store');
+            exit;
+        }
         // Piwigo builds the current selection after init using this list.
         $user['forbidden_categories'] = osm_overview_forbidden_categories();
     }
@@ -115,7 +122,7 @@ function osm_overview_viewport($value)
     return $bounds;
 }
 
-function osm_overview_markers($scope, $source, $bounds, $after)
+function osm_overview_markers($scope, $source, $bounds, $after, $gallery = false)
 {
     list($south, $west, $north, $east) = array_map(static function ($coordinate) {
         return sprintf('%.6F', $coordinate);
@@ -125,7 +132,7 @@ function osm_overview_markers($scope, $source, $bounds, $after)
         : "(i.longitude >= $west OR i.longitude <= $east)";
     $viewport = " AND i.id > $after AND i.latitude BETWEEN $south AND $north
         AND i.longitude BETWEEN -180 AND 180 AND $longitude";
-    $limit = 1000;
+    $limit = $gallery ? 25 : 1000;
     $photos = array();
     $last = null;
     foreach ($source['filters'] as $filter)
@@ -137,6 +144,7 @@ function osm_overview_markers($scope, $source, $bounds, $after)
             .$source['sql'].' AND '.$filter.$viewport.$group
             .' ORDER BY i.id LIMIT '.($limit - count($photos) + 1);
         $result = pwg_query('SELECT i.id, i.latitude, i.longitude, i.name, i.file,
+            '.($gallery ? 'i.path, i.representative_ext, i.width, i.height, i.rotation,' : '').'
             album.id AS category_id, album.name AS category_name, album.permalink
             FROM ('.$memberships.') visible
             JOIN '.IMAGES_TABLE.' i ON i.id = visible.image_id
@@ -149,7 +157,7 @@ function osm_overview_markers($scope, $source, $bounds, $after)
                 return array('photos' => $photos, 'next' => $last);
             }
             $last = (int) $photo['id'];
-            $photos[] = array(
+            $item = array(
                 (float) $photo['latitude'],
                 (float) $photo['longitude'],
                 $photo['name'] ?: $photo['file'],
@@ -163,6 +171,8 @@ function osm_overview_markers($scope, $source, $bounds, $after)
                     ),
                 )), ENT_QUOTES, 'UTF-8'),
             );
+            if ($gallery) $item[] = DerivativeImage::thumb_url($photo);
+            $photos[] = $item;
         }
     }
     return array('photos' => $photos, 'next' => null);
@@ -196,7 +206,7 @@ function osm_serve_overview_data()
         echo '{}';
         exit;
     }
-    $data = $tracks ? osm_overview_gpx_page($source, $after) : osm_overview_markers($scope, $source, $bounds, $after);
+    $data = $tracks ? osm_overview_gpx_page($source, $after) : osm_overview_markers($scope, $source, $bounds, $after, ($_GET['osm_gallery'] ?? '') === '1');
     echo json_encode($data,
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
@@ -213,6 +223,7 @@ function osm_render_overview()
         'parent' => l10n('OSM_OVERVIEW_PARENT'),
         'all' => l10n('OSM_OVERVIEW_ALL'),
     );
+    if (is_a_guest()) unset($scopes['all']);
     if (empty($page['items']))
     {
         unset($scopes['selection']);
@@ -244,19 +255,20 @@ function osm_render_overview()
         && ($banner_mode === 'all' || ($banner_mode === 'selected'
             && in_array((int) $page['category']['id'], osm_banner_albums($album_settings), true)));
     $entry = isset($links['selection']) ? 'selection' : (isset($links['album']) ? 'album' : 'all');
+    if (!isset($links[$entry])) return;
     $title = l10n('OSM_OVERVIEW');
     $mobile = get_themeconf('mobile');
     $action = '<a href="'.htmlspecialchars($links[$entry]['url'], ENT_QUOTES, 'UTF-8')
         .'" class="pwg-state-default pwg-button osm-overview-action" title="'.htmlspecialchars($title, ENT_QUOTES, 'UTF-8')
         .'" data-ajax="false"><span class="pwg-icon pwg-icon-globe" aria-hidden="true"></span><span class="pwg-button-text">'
         .htmlspecialchars($title, ENT_QUOTES, 'UTF-8').'</span></a>';
-    if (!$mobile)
+    if (!$mobile && !is_a_guest())
     {
         $template->concat('PLUGIN_INDEX_ACTIONS', '<li>'.$action.'</li>');
     }
     if ($active === null && !$banner)
     {
-        if ($mobile)
+        if ($mobile && !is_a_guest())
         {
             $template->concat('CONTENT', '<p>'.$action.'</p>');
         }
@@ -269,11 +281,17 @@ function osm_render_overview()
     $has_tracks = (bool) osm_overview_gpx_rows($source, 0, 1);
     if ($banner && $extent === null && !$has_tracks)
     {
-        if ($mobile)
+        if ($mobile && !is_a_guest())
         {
             $template->concat('CONTENT', '<p>'.$action.'</p>');
         }
         return;
+    }
+    if ($active !== null)
+    {
+        $template->clear_assign('THUMBNAILS');
+        $template->clear_assign('thumb_navbar');
+        $template->clear_assign('SEARCH_ID');
     }
     $template->set_filename('osm_overview', dirname(__DIR__).'/template/osm-overview.tpl');
     $template->assign(array(

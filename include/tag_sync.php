@@ -65,10 +65,15 @@ function osm_sync_endpoint()
 {
   global $conf;
 
-  $url = $conf['osm_geocoding_endpoint'] ?? '';
+  return osm_sync_valid_endpoint($conf['osm_geocoding_endpoint'] ?? conf_get_param('osm_reverse_url', ''));
+}
+
+function osm_sync_valid_endpoint($url)
+{
   $parts = is_string($url) ? parse_url($url) : false;
   $host = strtolower($parts['host'] ?? '');
-  if ($host !== '' and !isset($parts['query']) and !isset($parts['user']) and !isset($parts['fragment'])
+  if ($host !== '' and filter_var($url, FILTER_VALIDATE_URL) and strpos($url, '\\') === false
+      and !isset($parts['query']) and !isset($parts['user']) and !isset($parts['fragment'])
       and in_array($parts['scheme'] ?? '', array('http', 'https'), true)
       and rtrim($host, '.') !== 'nominatim.openstreetmap.org')
   {
@@ -179,7 +184,7 @@ function osm_sync_public_state($job)
   }
   return array_intersect_key($job, array_flip(array(
     'id', 'total', 'processed', 'matched', 'errors', 'warnings', 'cache_hits', 'exif_found', 'cleaned',
-    'done', 'simulate', 'message', 'retry_at',
+    'done', 'simulate', 'message', 'retry_at', 'offline', 'gps_only',
   )));
 }
 
@@ -214,7 +219,8 @@ function osm_sync_control($action, $user_id, $job_id, $options)
     }
 
     $endpoint = osm_sync_endpoint();
-    if ($endpoint === null)
+    $offline = $action === 'start' ? !empty($options['simulate']) : !empty($job['offline']);
+    if ($endpoint === null && !$offline)
     {
       return array('error' => l10n('OSM_SYNC_ENDPOINT_REQUIRED'));
     }
@@ -233,7 +239,7 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       $job = array(
         'id' => bin2hex(random_bytes(16)), 'options' => $options, 'total' => (int) $total, 'last_id' => (int) $last_id,
         'cursor' => 0, 'processed' => 0, 'matched' => 0, 'errors' => 0, 'warnings' => 0, 'cache_hits' => 0, 'exif_found' => 0, 'cleaned' => 0,
-        'simulate' => $options['simulate'], 'done' => (int) $total === 0, 'message' => '',
+        'offline' => $endpoint === null, 'gps_only' => 0, 'simulate' => $options['simulate'], 'done' => (int) $total === 0, 'message' => '',
       );
       pwg_query('DELETE FROM '. $prefixeTable .'osm_geocode_cache WHERE expires_at <= NOW()');
       osm_sync_save_job($user_id, $job);
@@ -270,7 +276,7 @@ function osm_sync_control($action, $user_id, $job_id, $options)
         $image['latitude'] = $exif_gps->latitude();
         $image['longitude'] = $exif_gps->longitude();
       }
-      $lookup = $missing_gps && $exif_gps === null
+      $lookup = !empty($job['offline']) || ($missing_gps && $exif_gps === null)
         ? array('address' => null, 'cached' => true)
         : osm_sync_lookup($endpoint, $image, $options['language'], null, !empty($options['osm_sync_refresh_addresses']));
       $status = $lookup['status'] ?? 200;
@@ -311,6 +317,10 @@ function osm_sync_control($action, $user_id, $job_id, $options)
       {
         $job['warnings']++;
         $job['message'] = l10n('OSM_SYNC_NO_EXIF_GPS', $id);
+      }
+      elseif (!empty($job['offline']))
+      {
+        $job['gps_only']++;
       }
       elseif ($lookup['address'] === null)
       {

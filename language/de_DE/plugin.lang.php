@@ -280,3 +280,9 @@ $lang['Correct existing GPS in the photo editor'] = 'Vorhandene GPS-Daten lassen
 $lang['GPS EXIF write failed'] = 'Die GPS-Daten konnten mit ExifTool nicht in das Original geschrieben werden.';
 $lang['Writable JPEG original required'] = 'Ein beschreibbares lokales JPEG-Original wird benötigt.';
 $lang['Olympus GPS layout cannot be updated losslessly'] = 'Die GPS-Daten dieses Olympus-Originals lassen sich nicht verlustfrei ändern.';
+
+$lang['OSM_SYNC_PROVIDER_URL'] = 'Reverse-URL des eigenen Adressdienstes';
+
+$lang['OSM_SYNC_OFFLINE_HINT'] = 'Ohne Adressdienst prüft die Simulation, welche Fotos GPS-Daten haben. Für Adress-Tags muss der Webmaster einen eigenen Nominatim-kompatiblen Reverse-Endpunkt hinterlegen.';
+
+$lang['OSM_SYNC_GPS_ONLY'] = 'Fotos mit GPS (ohne Adressabfrage)';

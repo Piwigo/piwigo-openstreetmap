@@ -23,8 +23,17 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
   </ul>
 </div>
 
+{if $OSM_CAN_CONFIGURE_ENDPOINT}
+<form method="post">
+  <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
+  <label>{'OSM_SYNC_PROVIDER_URL'|translate}
+    <input type="url" name="osm_reverse_url" value="{$OSM_REVERSE_URL|escape:'html'}" placeholder="https://geocoder.example.org/reverse" size="48">
+  </label>
+  <button name="osm_save_endpoint" value="1">{'Save Settings'|translate}</button>
+</form>
+{/if}
 {if !$OSM_SYNC_AVAILABLE}
-  <p>{'OSM_SYNC_ENDPOINT_REQUIRED'|translate}</p>
+  <p>{'OSM_SYNC_OFFLINE_HINT'|translate}</p>
 {/if}
 <p>{'OSM_SYNC_ATTRIBUTION'|translate} <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
 
@@ -118,6 +127,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
     <li>{'OSM_SYNC_CACHE_HITS'|translate} <span data-count="cache_hits"></span></li>
     <li>{'OSM_SYNC_EXIF_FOUND'|translate} <span data-count="exif_found"></span></li>
     <li>{'OSM_SYNC_CLEANED'|translate} <span data-count="cleaned"></span></li>
+    <li data-offline hidden>{'OSM_SYNC_GPS_ONLY'|translate} <span data-count="gps_only"></span></li>
     <li>{'Warnings'|translate} <span data-count="warnings"></span></li>
     <li>{'Errors'|translate} <span data-count="errors"></span></li>
   </ul>
