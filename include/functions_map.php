@@ -576,47 +576,6 @@ function osm_get_js($conf, $local_conf, $js_data)
     return $js;
 }
 
-function osm_gen_template($conf, $js, $js_data, $tmpl, $template)
-{
-    $linkname = isset($conf['osm_conf']['left_menu']['link']) ? $conf['osm_conf']['left_menu']['link'] : l10n('OSWorldMap');
-    $template->set_filename('map', dirname(__FILE__). '/../template/' . $tmpl);
-
-    $template->assign(
-        array(
-            'CONTENT_ENCODING'	=> get_pwg_charset(),
-            'OSM_PATH'			=> embellish_url(get_gallery_home_url().OSM_PATH),
-            'GALLERY_TITLE'		=> $linkname .' - '. $conf['gallery_title'],
-            'HOME'              => make_index_url(),
-            'HOME_PREV'         => isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : get_absolute_root_url(),
-            'HOME_NAME'         => l10n("Home"),
-            'HOME_PREV_NAME'    => l10n("Previous"),
-            'TOTAL'             => sprintf( l10n('ITEMS'), count($js_data) ),
-            'OSMJS'				=> $js,
-            'MYROOT_URL'		=> get_absolute_root_url(),
-            'DATA_URL'          => get_absolute_root_url().$conf['data_location'],
-            'default_baselayer' => $conf['osm_conf']['map']['baselayer'],
-        )
-    );
-
-    if ( $conf['osm_conf']['map']['baselayer'] == 'custom' ) {
-        $iconbaselayer = $conf['osm_conf']['map']['custombaselayerurl'];
-        $iconbaselayer = str_replace('{s}', 'a', $iconbaselayer);
-        $iconbaselayer = str_replace('{z}', '5', $iconbaselayer);
-        $iconbaselayer = str_replace('{x}', '15', $iconbaselayer);
-        $iconbaselayer = str_replace('{y}', '11', $iconbaselayer);
-        $template->assign(
-            array(
-                'custombaselayer'    => $conf['osm_conf']['map']['custombaselayer'],
-                'custombaselayerurl' => $conf['osm_conf']['map']['custombaselayerurl'],
-                'iconbaselayer'      => $iconbaselayer,
-            )
-        );
-    }
-
-    $template->pparse('map');
-    $template->p();
-}
-
 function osm_parse_map_data_url($tokens, &$next_token)
 {
     $page = parse_section_url($tokens, $next_token);

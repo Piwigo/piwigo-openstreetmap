@@ -12,6 +12,13 @@
 
 ## Stand und Prüfnachweise
 
+### Änderungen auf master nach Release 16.f
+
+- Die alten Menü- und Kategorie-Einstiegsmodule, ihre beiden Templates, die vier alten Weltkarten-Templates und `osm_gen_template()` wurden entfernt. Die vier PHP-Einstiegspunkte für alte Kartenlinks bleiben erhalten. Alle vier leiteten in der lokalen Piwigo-16.5.0-Kopie zur Übersichtskarte weiter.
+- Die Sprachdateien für Englisch, Deutsch, Spanisch und Französisch decken die Kartenansichten, den Tag-Sync und die GPS-Bearbeitung ab. PHP lud alle vier Kataloge mit 278 gemeinsamen Schlüsseln und passenden Formatplatzhaltern. Der Tags-Tab zeigte Präfix und Anbieterhinweis in allen vier Sprachen.
+- Lokale Abnahme mit künstlichen Fotos und lokalem Adressdienst: Gastzugriff auf die Weltkarte gesperrt, Ausschnittsliste mit 25/25/2 Fotos, Simulation und Wiederaufnahme sowie 52 Tag-Zuordnungen im Schreiblauf. PHP-Lint für 90 Dateien und alle vier Repository-Tests erfolgreich.
+- [Fork-PR #16](https://github.com/lfflr/piwigo-openstreetmap/pull/16) ist geschlossen. Seine Paketverarbeitung, der Auftragsfortschritt pro Administrator, Simulation, Wiederaufnahme und der 30-Tage-Adresscache sind in `master` enthalten. [Fork-PR #4](https://github.com/lfflr/piwigo-openstreetmap/pull/4) bleibt separat offen. Die vorgeschlagene Änderung am Leaflet-Suchfilter findet den wörtlichen Namen `Berlin (Mitte)` im lokalen Vergleich weiterhin nicht.
+
 ### Veröffentlichtes Paket 16.f
 
 Das Release-ZIP `piwigo-openstreetmap-16.f.zip` hat die SHA-256-Prüfsumme `1a63d862383e7bda8162fcd274f1d6b44a114d8dcd1cfb8871f169c80d45e8ee`. Die [Installationsanleitung](INSTALLATION-16.5-DE.md) beschreibt Neuinstallation und Update.

@@ -164,7 +164,7 @@ $lang['OSM_INVALID_MAP_CENTER'] = 'Gib den Breitengrad von -90 bis 90 und den L�
 $lang['OSM_GEOCODING_HTTP_ERROR'] = 'Foto %s: Der Adressdienst meldet HTTP %s.';
 $lang['OSM_GEOCODING_REQUEST_FAILED'] = 'Foto %s: Der Adressdienst war nicht erreichbar oder hat eine leere Antwort gesendet.';
 $lang['OSM_GEOCODING_INVALID_RESPONSE'] = 'Foto %s: Der Adressdienst hat keine verwertbaren Adressdaten geliefert.';
-$lang['OSM_SYNC_ENDPOINT_REQUIRED'] = 'Richte vor dem Tag-Abgleich einen eigenen Nominatim-kompatiblen Dienst in der lokalen Piwigo-Konfiguration ein.';
+$lang['OSM_SYNC_ENDPOINT_REQUIRED'] = 'Für Adress-Tags muss der Webmaster einen Nominatim-kompatiblen Reverse-Endpunkt im Tags-Tab oder in der lokalen Piwigo-Konfiguration eintragen.';
 $lang['OSM_SYNC_TAG_PREFIX'] = 'Tag-Präfix';
 $lang['OSM_SYNC_TAG_PREFIX_HELP'] = 'Piwigo speichert den vollständigen Tag-Namen, zum Beispiel Ort:Teststadt.';
 $lang['OSM_SYNC_ATTRIBUTION'] = 'Adressdaten © OpenStreetMap-Mitwirkende, verfügbar unter der ODbL.';
@@ -288,3 +288,18 @@ $lang['OSM_SYNC_OFFLINE_HINT'] = 'Ohne Adressdienst prüft die Simulation, welch
 $lang['OSM_SYNC_GPS_ONLY'] = 'Fotos mit GPS (ohne Adressabfrage)';
 
 $lang['OSM_SYNC_OVERPASS_EXAMPLE'] = 'Beispiel für overpass.ch. Ersetze YOUR_API_KEY durch deinen persönlichen API-Schlüssel. Koordinaten und Sprache ergänzt das Plugin beim Abgleich.';
+
+$lang['OSM_SYNC_INTRO'] = 'Adress-Tags aus den GPS-Koordinaten deiner Fotos erstellen.';
+$lang['OSM_PLACES_INTRO'] = 'Speichere einen Ort, um seine Koordinaten wiederzuverwenden.';
+$lang['OSM_GUIDE'] = 'Plugin-Dokumentation';
+$lang['OSM_SUPPORT'] = 'Problem melden';
+$lang['Errors'] = 'Fehler';
+$lang['Warnings'] = 'Warnungen';
+$lang['Invalid data'] = 'Ungültige Daten';
+$lang['OSM GPX tracks'] = 'OSM-GPX-Spuren';
+$lang['OSM GeoTag'] = 'GPS-Koordinaten zuweisen';
+$lang['OSM Geotag'] = 'GPS-Standort';
+$lang['OSM Geotagged'] = 'Fotos mit GPS';
+$lang['OSM Not geotagged'] = 'Fotos ohne GPS';
+$lang['Place "%s" already exists'] = 'Der Ort „%s“ ist bereits vorhanden.';
+$lang['Select at least two places for merging'] = 'Wähle mindestens zwei Orte zum Zusammenführen aus.';

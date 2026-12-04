@@ -12,14 +12,13 @@
 </style>
 {/html_head}
 
-Create tags from the address base on the GPS (latitude, longitude) metadata information.
-<br/><br/>
-Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" target="_blanck">plugin documentation</a> for additional information. Create an <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/issues" target="_blanck">issue</a> for support, or feedback, or feature request.
+{'OSM_SYNC_INTRO'|translate}
+<p><a href="https://github.com/lfflr/piwigo-openstreetmap#readme">{'OSM_GUIDE'|translate}</a> · <a href="https://github.com/lfflr/piwigo-openstreetmap/issues">{'OSM_SUPPORT'|translate}</a></p>
 
 <div class="osm_layout">
   <legend>{'Statistics'|@translate}</legend>
   <ul>
-    <li class="update_summary_new">{$NB_GEOTAGGED} geotagged items in your gallery</li>
+    <li class="update_summary_new">{'%d geotagged items in your gallery'|translate:$NB_GEOTAGGED}</li>
   </ul>
 </div>
 

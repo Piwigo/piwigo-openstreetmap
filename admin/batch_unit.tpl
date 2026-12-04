@@ -14,11 +14,11 @@
 </div>
 
 <div class="half-line-info-box">
-  <label>{'Latitude'|@translate}</label>
+  <label>{'LATITUDE'|@translate}</label>
   <input type="text" size="8" id="osmlat-{$element.ID}" class="osm-gps-latitude" name="osmlat-{$element.ID}" value="{$element.latitude}">
 </div>
 <div class="half-line-info-box">
-  <label>{'Longitude'|@translate}</label>
+  <label>{'LONGITUDE'|@translate}</label>
   <input type="text" size="9" id="osmlon-{$element.ID}" class="osm-gps-longitude" name="osmlon-{$element.ID}" value="{$element.longitude}">
 </div>
 
