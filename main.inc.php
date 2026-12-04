@@ -4,8 +4,8 @@ Plugin Name: OpenStreetMap
 Version: auto
 Description: OpenStreetMap integration for piwigo
 Plugin URI: http://piwigo.org/ext/extension_view.php?eid=701
-Author: xbmgsharp
-Author URI: https://github.com/xbgmsharp/piwigo-openstreetmap
+Author: xbmgsharp · Rewrite: lfflr
+Author URI: https://github.com/lfflr/piwigo-openstreetmap
 Has Settings: true
 */
 

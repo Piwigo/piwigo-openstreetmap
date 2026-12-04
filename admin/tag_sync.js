@@ -10,6 +10,7 @@
   const message = document.querySelector('#osm-sync-message');
   const status = document.querySelector('#osm-sync-status');
   const available = start.dataset.available === '1';
+  let enhanced = false;
   let job = null;
   let running = false;
   let pending = true;
@@ -91,16 +92,24 @@
     }
   }
 
-  form.elements.simulate.addEventListener('change', render);
-  start.addEventListener('click', () => {
+  form.elements.simulate.addEventListener('change', () => { if (enhanced) render(); });
+  start.addEventListener('click', event => {
+    if (!enhanced) return;
+    event.preventDefault();
     if (form.reportValidity()) run('start');
   });
-  resume.addEventListener('click', () => run('step'));
+  resume.addEventListener('click', event => {
+    if (!enhanced) return;
+    event.preventDefault();
+    run('step');
+  });
   pause.addEventListener('click', () => {
     running = false;
     render();
   });
-  discard.addEventListener('click', async () => {
+  discard.addEventListener('click', async event => {
+    if (!enhanced) return;
+    event.preventDefault();
     pending = true;
     render();
     let error;
@@ -115,16 +124,13 @@
     }
   });
 
-  request('status').catch((error) => {
+  request('status').then(() => {
+    enhanced = true;
+    pending = false;
+    document.getElementById('osm-sync-native').hidden = true;
+    render();
+  }).catch(error => {
     result.hidden = false;
     message.textContent = error.message;
-  }).then(() => {
-    pending = false;
-    const error = message.textContent;
-    render();
-    if (error && !job) {
-      result.hidden = false;
-      message.textContent = error;
-    }
   });
 })();

@@ -56,7 +56,7 @@ $tabsheet->select($page['tab']);
 $tabsheet->assign();
 
 $my_base_url = $tabsheet->sheets[ $page['tab'] ]['url'];
-$template->set_filename( 'tab_data', dirname(__FILE__).'/admin_'.$page['tab'].'.tpl' );
+$template->set_filename( 'tab_data', dirname(__FILE__).'/admin_'.($page['tab'] === 'tag' ? 'tag_sync' : $page['tab']).'.tpl' );
 include_once( dirname(__FILE__).'/admin_'.$page['tab'].'.php');
 $template->assign_var_from_handle( 'TAB_DATA', 'tab_data');
 // Assign the template contents to ADMIN_CONTENT

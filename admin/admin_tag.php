@@ -37,6 +37,33 @@ global $template;
 
 require_once OSM_PATH.'include/tag_sync.php';
 
+$sync_user_id = (int) $user['id'];
+if (isset($_POST['osm_sync_action']))
+{
+  check_pwg_token();
+  require_once PHPWG_ROOT_PATH.'include/ws_core.inc.php';
+  require_once OSM_PATH.'include/ws_tag_sync.inc.php';
+  $response = osm_ws_tag_sync($_POST + array('osm_sync_job' => ''), null);
+  if (is_array($response) && !empty($response['started']))
+  {
+    $response = osm_sync_control('step', $sync_user_id, $response['job']['id'], array());
+  }
+  if ($response instanceof PwgError)
+  {
+    $page['errors'][] = htmlspecialchars($response->message(), ENT_QUOTES, 'UTF-8');
+  }
+  elseif (isset($response['error']) || !empty($response['busy']))
+  {
+    $page['errors'][] = htmlspecialchars($response['error'] ?? l10n('OSM_SYNC_BUSY'), ENT_QUOTES, 'UTF-8');
+  }
+  else
+  {
+    redirect(get_root_url().'admin.php?page=plugin-piwigo_openstreetmap-tag');
+  }
+}
+$sync_state = osm_sync_control('status', $sync_user_id, '', array());
+$template->assign('OSM_JOB', $sync_state['job']);
+
 // Keep tag preferences independent of the map settings form.
 $languages = get_languages();
 $default_language = get_default_language();

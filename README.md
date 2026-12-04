@@ -54,6 +54,8 @@ Original Piwigo extension page: [extension 701](https://piwigo.org/ext/extension
 
 ## Credits and license
 
+The OpenStreetMap plugin was originally developed by xbgmsharp. The rewrite is maintained by [lfflr](https://github.com/lfflr/piwigo-openstreetmap).
+
 Forked from [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap). Previous project authors and license notices remain credited in the source history. Uses [OpenStreetMap](https://www.openstreetmap.org/), [Leaflet](https://leafletjs.com/) and [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster).
 
 The Piwigo OpenStreetMap plugin is free software under the GNU General Public License. See the repository's licensing files and original notices for applicable terms; no change to the project's license is intended by this documentation update.

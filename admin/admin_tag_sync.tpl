@@ -40,6 +40,7 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 <form action="" method="post" id="osm-tag-sync-form" data-sync-url="{$OSM_SYNC_URL|escape:'html'}">
   <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
 
+  <input type="hidden" name="osm_sync_job" value="{$OSM_JOB.id|default:''|escape:'html'}">
   <fieldset id="tags">
 	<legend>{'Manage tags'|@translate}</legend>
 	<ul>
@@ -103,13 +104,20 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 
   <p>
     <input type="submit" value="{'Save Settings'|@translate}" name="osm_tag_save">
-    <button type="button" id="osm-sync-start" data-available="{if $OSM_SYNC_AVAILABLE}1{else}0{/if}" disabled>{'OSM_SYNC_START'|translate}</button>
-    <button type="button" id="osm-sync-resume" disabled>{'OSM_SYNC_RESUME'|translate}</button>
+    <button type="submit" name="osm_sync_action" value="start" id="osm-sync-start" data-available="{if $OSM_SYNC_AVAILABLE}1{else}0{/if}" {if $OSM_JOB && !$OSM_JOB.done}disabled{/if}>{'OSM_SYNC_START'|translate}</button>
+    <button type="submit" name="osm_sync_action" value="step" id="osm-sync-resume" formnovalidate {if !$OSM_JOB || $OSM_JOB.done}disabled{/if}>{'OSM_SYNC_RESUME'|translate}</button>
     <button type="button" id="osm-sync-pause" disabled>{'OSM_SYNC_PAUSE'|translate}</button>
-    <button type="button" id="osm-sync-discard" disabled>{'OSM_SYNC_RESET'|translate}</button>
+    <button type="submit" name="osm_sync_action" value="discard" id="osm-sync-discard" formnovalidate {if !$OSM_JOB}disabled{/if}>{'OSM_SYNC_RESET'|translate}</button>
   </p>
 </form>
 
+<div id="osm-sync-native" role="status">{if $OSM_JOB}
+  {'OSM_SYNC_PROGRESS'|translate}: {$OSM_JOB.processed} / {$OSM_JOB.total}
+  · {if $OSM_JOB.done}{'OSM_SYNC_DONE'|translate}{else}{'OSM_SYNC_PAUSED'|translate}{/if}
+  {if $OSM_JOB.simulate} · {'Simulation'|translate}{/if}
+  {if !empty($OSM_JOB.offline)} · {'OSM_SYNC_GPS_ONLY'|translate}: {$OSM_JOB.gps_only}{else} · {'OSM_SYNC_MATCHED'|translate}: {$OSM_JOB.matched}{/if}
+  {if !empty($OSM_JOB.message)}<p>{$OSM_JOB.message|escape:'html'}</p>{/if}
+{/if}</div>
 <section id="osm-sync-result" class="osm_layout" hidden>
   <label for="osm-sync-progress">{'OSM_SYNC_PROGRESS'|translate}</label>
   <progress id="osm-sync-progress" value="0" max="1"></progress>
@@ -132,4 +140,4 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
     <li>{'Errors'|translate} <span data-count="errors"></span></li>
   </ul>
 </section>
-{combine_script id='osm-tag-sync' load='footer' path="{$OSM_PATH}admin/tag_sync.js"}
+{combine_script id='osm-tag-sync' version='16.e' load='footer' path="{$OSM_PATH}admin/tag_sync.js"}
