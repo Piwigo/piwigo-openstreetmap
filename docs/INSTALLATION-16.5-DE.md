@@ -21,3 +21,13 @@ Diese Anleitung verwendet das lokal bereitgestellte Archiv `piwigo-openstreetmap
 Für das Schreiben von GPS in Original-JPEGs braucht PHP Zugriff auf ExifTool und Schreibrechte an den betreffenden Originalen. Für den Adress-Tag-Sync wird ein eigener oder dafür zugelassener Nominatim-kompatibler Adressdienst benötigt. Dessen Reverse-Endpunkt lässt sich über `$conf['osm_geocoding_endpoint']` in `local/config/config.inc.php` einstellen. Ein erster Lauf im Modus **Simulation** zeigt das Ergebnis vor dem Schreiben. Der Sync verwendet die eingebauten Piwigo-Tags.
 
 Ab 16.e kann der Webmaster den Reverse-Endpunkt direkt im Tags-Tab speichern, sofern ihn die lokale Konfiguration nicht vorgibt. Ohne Adressdienst zählt die Simulation die Fotos mit GPS. Bei ausgeschaltetem JavaScript verarbeitet **Abgleich starten** das erste Paket, **Fortsetzen** das jeweils nächste.
+
+### Beispiel mit overpass.ch
+
+Kopiere diese URL in **OpenStreetMap → Tags → Reverse-URL des eigenen Adressdienstes**. Ersetze `YOUR_API_KEY` durch deinen persönlichen overpass.ch-Schlüssel und klicke neben dem Feld auf **Einstellungen sichern**.
+
+```text
+https://api.overpass.ch/v1/YOUR_API_KEY/nominatim/reverse
+```
+
+Beim Adressabgleich sendet Piwigo die GPS-Koordinaten und die gewählte Sprache an overpass.ch. [Dokumentation des Reverse-Endpunkts](https://overpass.ch/docs#geocoding)

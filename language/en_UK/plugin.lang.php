@@ -250,3 +250,5 @@ $lang['OSM_SYNC_PROVIDER_URL'] = 'Reverse URL of your geocoding service';
 $lang['OSM_SYNC_OFFLINE_HINT'] = 'Without a geocoding service, simulation checks which photos have GPS. For address tags, the webmaster must configure a dedicated Nominatim-compatible reverse endpoint.';
 
 $lang['OSM_SYNC_GPS_ONLY'] = 'Photos with GPS (no address lookup)';
+
+$lang['OSM_SYNC_OVERPASS_EXAMPLE'] = 'Example for overpass.ch. Replace YOUR_API_KEY with your personal API key. The plugin adds coordinates and language when it runs the sync.';

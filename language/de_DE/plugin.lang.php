@@ -286,3 +286,5 @@ $lang['OSM_SYNC_PROVIDER_URL'] = 'Reverse-URL des eigenen Adressdienstes';
 $lang['OSM_SYNC_OFFLINE_HINT'] = 'Ohne Adressdienst prüft die Simulation, welche Fotos GPS-Daten haben. Für Adress-Tags muss der Webmaster einen eigenen Nominatim-kompatiblen Reverse-Endpunkt hinterlegen.';
 
 $lang['OSM_SYNC_GPS_ONLY'] = 'Fotos mit GPS (ohne Adressabfrage)';
+
+$lang['OSM_SYNC_OVERPASS_EXAMPLE'] = 'Beispiel für overpass.ch. Ersetze YOUR_API_KEY durch deinen persönlichen API-Schlüssel. Koordinaten und Sprache ergänzt das Plugin beim Abgleich.';

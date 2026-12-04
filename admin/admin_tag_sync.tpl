@@ -27,11 +27,15 @@ Refer to the <a href="https://github.com/xbgmsharp/piwigo-openstreetmap/wiki" ta
 <form method="post">
   <input type="hidden" name="pwg_token" value="{$PWG_TOKEN}">
   <label>{'OSM_SYNC_PROVIDER_URL'|translate}
-    <input type="url" name="osm_reverse_url" value="{$OSM_REVERSE_URL|escape:'html'}" placeholder="https://geocoder.example.org/reverse" size="48">
+    <input type="url" name="osm_reverse_url" value="{$OSM_REVERSE_URL|escape:'html'}" aria-describedby="osm-provider-example" size="48">
   </label>
   <button name="osm_save_endpoint" value="1">{'Save Settings'|translate}</button>
 </form>
 {/if}
+<p id="osm-provider-example">
+  <code>https://api.overpass.ch/v1/YOUR_API_KEY/nominatim/reverse</code><br>
+  {'OSM_SYNC_OVERPASS_EXAMPLE'|translate}
+</p>
 {if !$OSM_SYNC_AVAILABLE}
   <p>{'OSM_SYNC_OFFLINE_HINT'|translate}</p>
 {/if}
