@@ -5,15 +5,11 @@ OpenStreetMap integration for the [Piwigo](https://piwigo.org/) photo gallery. D
 **Development repository:** [lfflr/piwigo-openstreetmap](https://github.com/lfflr/piwigo-openstreetmap)  
 **Fork source / upstream:** [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap)
 
-## Rewrite status and local installation
+## Install 16.f on Piwigo 16.5.0
 
-The rewrite is in release acceptance. Its development branch is `rewrite/gps-photo-workflow` and its Piwigo plugin ID is `piwigo-openstreetmap`. The current development package is tracked in [Draft PR #18](https://github.com/lfflr/piwigo-openstreetmap/pull/18).
+Download **piwigo-openstreetmap-16.f.zip** from the [fork release](https://github.com/lfflr/piwigo-openstreetmap/releases/tag/16.f). Extract the included `piwigo-openstreetmap` folder into your gallery’s `plugins` directory and activate OpenStreetMap in Administration. For an update, back up the database and plugin folder, deactivate the plugin, replace its folder and reactivate it. Uninstalling deletes saved places. [German installation and update guide](docs/INSTALLATION-16.5-DE.md)
 
-For an isolated test gallery, run the following command from its `plugins` directory and activate OpenStreetMap in Piwigo administration.
-
-```bash
-git clone --branch rewrite/gps-photo-workflow https://github.com/lfflr/piwigo-openstreetmap.git piwigo-openstreetmap
-```
+The published ZIP passed fresh installation and an update from 16.e on Piwigo 16.5.0. The update preserved the saved reverse endpoint and existing gallery data. Testing on Piwigo 17.0.0beta1 covered the earlier 16.c package. Verification of 16.f on stable Piwigo 17 is pending.
 
 ## Maps and GPS editing
 
@@ -46,7 +42,7 @@ If the provider returns HTTP 429 or 503, the job pauses on the current photo and
 
 ## Development and documentation
 
-The [current handover](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. Piwigo 16.5.0 release acceptance is in progress. Piwigo 17 upgrade evidence currently covers 17.0.0beta1.
+The [current handover](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/HANDOVER-CURRENT.md) records executed tests. The [rewrite plan](https://github.com/lfflr/piwigo-openstreetmap/blob/rewrite/gps-photo-workflow/docs/REWRITE-PLAN.md) tracks outstanding release checks. Development follows the stacked pull requests #8, #17 and #18. The active branch is `rewrite/gps-photo-workflow`. Upstream review is tracked in [draft PR #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303).
 
 Project issues: [lfflr/piwigo-openstreetmap/issues](https://github.com/lfflr/piwigo-openstreetmap/issues).  
 Original documentation: [upstream wiki](https://github.com/Piwigo/piwigo-openstreetmap/wiki).  

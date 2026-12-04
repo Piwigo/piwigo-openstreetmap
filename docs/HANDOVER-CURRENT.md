@@ -1,6 +1,6 @@
 # Aktuelle Übergabe für den gemeinsamen Entwicklungschat
 
-**Stand:** Release-Abnahme des Rewrite aus PR #18
+**Stand:** [Fork-Release 16.f](https://github.com/lfflr/piwigo-openstreetmap/releases/tag/16.f) für Piwigo 16.5.0 veröffentlicht · [Upstream-Draft #303](https://github.com/Piwigo/piwigo-openstreetmap/pull/303)
 
 **Entwicklungsrepository:** [lfflr/piwigo-openstreetmap](https://github.com/lfflr/piwigo-openstreetmap)
 
@@ -11,6 +11,15 @@
 **Fork-Ursprung:** [Piwigo/piwigo-openstreetmap](https://github.com/Piwigo/piwigo-openstreetmap)
 
 ## Stand und Prüfnachweise
+
+### Veröffentlichtes Paket 16.f
+
+Das Release-ZIP `piwigo-openstreetmap-16.f.zip` hat die SHA-256-Prüfsumme `1a63d862383e7bda8162fcd274f1d6b44a114d8dcd1cfb8871f169c80d45e8ee`. Die [Installationsanleitung](INSTALLATION-16.5-DE.md) beschreibt Neuinstallation und Update.
+
+- **Neuinstallation auf 16.5.0:** Aktivierung, Grundeinstellungen, Ortstabelle und Registrierung der GPS- und Tag-Sync-APIs geprüft. Der Tags-Tab zeigte das overpass.ch-Beispiel. Vorhandene Fotos, GPS-Daten und Tag-Zuordnungen blieben erhalten.
+- **Update von 16.e auf 16.f unter Piwigo 16.5.0:** Der gespeicherte Reverse-Endpunkt blieb im Formular und in der Datenbank exakt erhalten. Galeriedaten und Originaldateien entsprachen dem Stand vor dem Update.
+- **Codeprüfungen:** PHP-Lint für alle 92 versionierten PHP-Dateien und alle vier Repository-Tests mit PHP 8.3.37 erfolgreich.
+- **Offen:** Paketprüfung mit stabilem Piwigo 17. Die früheren Paketprüfungen auf 17.0.0beta1 beziehen sich auf 16.c.
 
 ### Lokales Paket 16.e · 04.12.2026
 
