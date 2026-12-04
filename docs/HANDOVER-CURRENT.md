@@ -12,6 +12,14 @@
 
 ## Stand und Prüfnachweise
 
+### Automatische Update-Erkennung auf Piwigo 16.5.0 · 04.12.2026
+
+In einer temporären Kopie der Release-Testgalerie lief der Legacy-Stand `d218b73` mit der Paketversion `16.b`. Der lokale Erweiterungskatalog meldete den Rewrite `18174bc` als kompatible Revision der bestehenden Erweiterung 701. Nur für die Testarchive wurde im Plugin-Header `Version: auto` durch `16.b` bzw. `16.c` ersetzt. Der Katalog, die Antwort auf die Core-Versionsabfrage und der Paketdownload kamen über Loopback.
+
+- Bei installierter Version `16.b` zeigte die Plugin-Update-Seite für die Katalogversionen `16.a` und `16.b` kein Angebot. Bei `16.c` meldete Piwigos Update-Prüfung (`pwg.extensions.checkUpdates`) ein verfügbares Update. Das serverseitig gerenderte Admin-HTML enthielt die installierte und die neue Version sowie die Installationsaktion mit der lokalen Revisions-ID.
+- Die Prüfung allein löste keinen Paketdownload aus. Die anschließend ausdrücklich aufgerufene Installationsaktion lud genau ein Paket. Danach meldeten Plugin-Liste und Datenbank `16.c`. Der Rewrite war aktiv, die Update-Seite enthielt kein weiteres Angebot und die Update-Prüfung meldete kein ausstehendes Update.
+- Einstellungen, Orte, Foto-GPS, Tags und Zuordnungen sowie die Hashes der vorhandenen Originalbilder entsprachen dem Ausgangsstand. Temporäre Kopie und Dienste wurden aufgeräumt. Lokales Protokoll: `logs/plugin-version-check.json`. Die Versionsbezeichnungen gelten ausschließlich für die Testpakete. Das endgültige Release-ZIP bleibt separat abzunehmen.
+
 ### Plugin-Update und Rückkehr zur Vorversion auf Piwigo 16.5.0 · 03.12.2026
 
 Ausgangspunkt war der aktive Legacy-Stand `d218b73` (Branch `base/piwigo-16.b`). Eine temporäre Kopie des Webroots und des gestoppten MariaDB-Datenverzeichnisses der Release-Testgalerie erhielt zwei hierarchisch verknüpfte Orte sowie zwei zusätzliche Fotodatensätze, einen am Äquator und einen ohne GPS. Ein Loopback-Paketdienst lieferte Git-Archive der beiden Quellstände. Piwigos eigener Erweiterungsmanager (`pwg.extensions.update`) aktualisierte auf `07e4812` und spielte anschließend das Legacy-Paket wieder ein. Alle drei Stände meldeten das Plugin als aktiv. Die GPS-Schreib- und Tag-Sync-Methoden waren nur im Rewrite registriert.
