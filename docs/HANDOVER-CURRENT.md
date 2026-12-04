@@ -12,6 +12,14 @@
 
 ## Stand und Prüfnachweise
 
+### Lokales Release-ZIP 16.c auf Piwigo 16.5.0 · 04.12.2026
+
+Paketquelle ist `a60e52d69a08d6123c5cca3d7c77f1db5bb36cc6` auf dem Rewrite-Zweig. Das lokale Archiv `Release-Pakete/piwigo-openstreetmap-16.c.zip` enthält 243 Dateien unter dem bisherigen Plugin-Verzeichnis, einschließlich Lizenz und Drittanbieter-Ressourcen. Der Paketheader trägt `16.c`. Die Verzeichnisse `.github`, `docs` und `tests` sind vom Paket ausgenommen. Größe 985.904 Bytes, SHA-256 `97f49d60a18c079fc437502c5cc51a6fd1af387c877e5956a0e7429a2a5a5e77`. Ein zweiter Build aus derselben Quelle ergab identische Bytes.
+
+- **Neuinstallation.** Die erste Wegwerfkopie enthielt vor der Installation keine Plugin-Dateien, Registrierung, OSM-Konfiguration oder OSM-Tabellen. Piwigos Erweiterungsverwaltung lud das Paket vom Loopback-Dienst. Nach der Aktivierung waren Version 16.c, Standardkonfiguration, Ortstabelle, Karten-Einstieg und die beiden Rewrite-APIs vorhanden. Foto-GPS, native Tags, Zuordnungen und Originaldateien entsprachen dem Ausgangsbestand.
+- **Update.** Die zweite Wegwerfkopie startete mit der aktiven Vorversion 16.b (Legacy-Quelle `d218b73`). Piwigo erkannte das Angebot, installierte dasselbe ZIP und meldete danach 16.c als aktiv und kein ausstehendes Update. Einstellungen, gespeicherte Orte mit Eltern-ID, Foto-GPS, Tags und Zuordnungen sowie Originaldateien waren unverändert. Piwigo entfernte beim Update die frühere Datei `include/ws_functions.inc.php` anhand der mitgelieferten `obsolete.list`.
+- Beide Prüfungen verglichen die installierten Paketdateien mit dem Archiv. Piwigo verarbeitet und entfernt die Steuerdatei `obsolete.list` beim Entpacken. Die temporären Kopien und Dienste wurden aufgeräumt. Das Paket liegt ausschließlich lokal. Die Abnahme gilt für Piwigo 16.5.0.
+
 ### Automatische Update-Erkennung auf Piwigo 16.5.0 · 04.12.2026
 
 In einer temporären Kopie der Release-Testgalerie lief der Legacy-Stand `d218b73` mit der Paketversion `16.b`. Der lokale Erweiterungskatalog meldete den Rewrite `18174bc` als kompatible Revision der bestehenden Erweiterung 701. Nur für die Testarchive wurde im Plugin-Header `Version: auto` durch `16.b` bzw. `16.c` ersetzt. Der Katalog, die Antwort auf die Core-Versionsabfrage und der Paketdownload kamen über Loopback.
