@@ -1,17 +1,19 @@
 <div class="map_container"> 
   <div>
-    <label>{'Latitude'|translate}(-90=S to 90=N)
+    <label>{'LATITUDE'|translate}(−90° … +90°)
       <input type="text" size="8" id="osmlat" name="osmlat">
     </label>
-    <label>{'Longitude'|translate} (-180=W to 180=E)
+    <label>{'LONGITUDE'|translate} (−180° … +180°)
       <input type="text" size="9" id="osmlon" name="osmlon">
     </label>
-    <p>{'EMPTY_COORD_VAL_WARNING'|translate}</p>
-    <label>Saved Places:</label>
+    <p>{'Only JPEG photos without GPS receive coordinates'|translate}</p>
+    <label for="osmplaces">{'OSM_PLACES'|translate}</label>
     
     <select id="osmplaces" name="osmplaces" >
         <option value="NULL">--</option>
-        {implode("\n",$place_options)}
+        {foreach $place_options as $place_option}
+          {$place_option}
+        {/foreach}
     </select>
   </div>
   <div>
@@ -51,8 +53,8 @@ $(document).ready(function() {
   var lon_elem = $("#osmlon");
   if (select == "NULL")
   {
-    lat_elem.val(0);
-    lon_elem.val(0);
+    lat_elem.val('');
+    lon_elem.val('');
   }
     else
   {

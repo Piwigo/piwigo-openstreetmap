@@ -1,3 +1,9 @@
+16.f – fork release for Piwigo 16.5.0
+- Add an overpass.ch reverse endpoint example to the Tags tab and German installation guide.
+- Verify fresh installation and update from 16.e, including preservation of the saved endpoint.
+- Rewrite features include viewport maps with 25 photos per page, GPS editing for original JPEGs,
+  and address synchronization using native Piwigo tags.
+
 Changes from v2.9.a to 15.a
 - Fix #263 : resolve naming conflict by prefixing height and width
 - Fix #262 : file put content in root and change url in tpl

@@ -53,6 +53,29 @@ function osmcopyright($attrleaflet, $attrimagery, $attrmodule, $bl, $custombasel
     return $return;
 }
 
+function osm_tile_providers($custom_url = '')
+{
+    $scheme = (!empty($_SERVER['HTTPS']) and strtolower($_SERVER['HTTPS']) !== 'off') ? 'https' : 'http';
+    return array(
+        'mapnik' => array('OpenStreetMap', $scheme.'://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'mapnikde' => array('OpenStreetMap DE', $scheme.'://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png'),
+        'mapnikfr' => array('OpenStreetMap FR', $scheme.'://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png'),
+        'mapnikhot' => array('OpenStreetMap HOT', $scheme.'://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'),
+        'esri' => array('Esri World Imagery', $scheme.'://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+        'blackandwhite' => array('OpenStreetMap BlackAndWhite', 'https://tiles.wmflabs.org/bw-mapnik/{z}/{x}/{y}.png'),
+        'toner' => array('Stamen Toner', $scheme.'://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png'),
+        'mapquest' => array('MapQuestOpen', 'http://otile1.mqcdn.com/tiles/1.0.0/osm/{z}/{x}/{y}.png'),
+        'mapquestaerial' => array('MapQuestOpen Aerial', 'http://otile1.mqcdn.com/tiles/1.0.0/sat/{z}/{x}/{y}.png'),
+        'custom' => array('OSM_MAP_CUSTOM_SOURCE', $custom_url),
+    );
+}
+
+function osm_tile_url($provider, $custom_url)
+{
+    $sources = osm_tile_providers($custom_url);
+    return ($sources[$provider] ?? $sources['mapnik'])[1];
+}
+
 function osm_get_gps($page)
 {
   global $conf;
@@ -233,7 +256,7 @@ function osm_get_items($page)
     i.width
         FROM ".IMAGES_TABLE." AS i
             INNER JOIN (".IMAGE_CATEGORY_TABLE." AS ic ".$INNER_JOIN.") ON i.id = ic.image_id
-            WHERE ".$LIMIT_SEARCH." i.latitude IS NOT NULL AND i.longitude IS NOT NULL AND i.latitude != 0 AND i.latitude != 0 ".$forbidden." GROUP BY i.id;";
+            WHERE ".$LIMIT_SEARCH." i.latitude BETWEEN -90 AND 90 AND i.longitude BETWEEN -180 AND 180 ".$forbidden." GROUP BY i.id;";
     $php_data = array_from_query($query);
     //print_r($php_data);
     $js_data = array();
@@ -331,21 +354,7 @@ function osm_get_js($conf, $local_conf, $js_data)
         ? $local_conf['autocenter']
         : 0;
     
-    // When gallery is SSL and when switching to SSL baselayerURL is possible, use $httpx
-    $httpx = ((!empty($_SERVER['HTTPS'])) and (strtolower($_SERVER['HTTPS']) !== 'off')) ? 'https' : 'http';
-
-    // Load baselayerURL
-    if     ($baselayer == 'mapnik')     $baselayerurl = $httpx.'://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapquest')   $baselayerurl = 'http://otile1.mqcdn.com/tiles/1.0.0/osm/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikde')   $baselayerurl = $httpx.'://{s}.tile.openstreetmap.de/tiles/osmde/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikfr')   $baselayerurl = $httpx.'://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png';
-//     else if($baselayer == 'blackandwhite')  $baselayerurl = 'http://{s}.www.toolserver.org/tiles/bw-mapnik/{z}/{x}/{y}.png';
-    else if($baselayer == 'blackandwhite')  $baselayerurl = 'https://tiles.wmflabs.org/bw-mapnik/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapnikhot')  $baselayerurl = $httpx.'://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
-    else if($baselayer == 'mapquestaerial') $baselayerurl = 'http://otile1.mqcdn.com/tiles/1.0.0/sat/{z}/{x}/{y}.png';
-    else if($baselayer == 'toner') $baselayerurl = $httpx.'://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png';
-    else if($baselayer == 'custom') $baselayerurl = $custombaselayerurl;
-    else if($baselayer == 'esri') $baselayerurl = $httpx.'://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+    $baselayerurl = osm_tile_url($baselayer, $custombaselayerurl);
 
     $attribution = osmcopyright($attrleaflet, $attrimagery, $attrmodule, $baselayer, $custombaselayer);
 
@@ -363,8 +372,7 @@ function osm_get_js($conf, $local_conf, $js_data)
         $worldcopyjump = "worldCopyJump: true";
     }
 
-    //$js = "\nvar addressPoints = ". json_encode($js_data, JSON_UNESCAPED_SLASHES) .";\n";
-    $js = "\nvar addressPoints = ". str_replace("\/","/",json_encode($js_data)) .";\n";
+    $js = "\nvar addressPoints = ".json_encode($js_data, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE).";\n";
 
     $available_pin = array(
         '0' => '',
@@ -566,47 +574,6 @@ function osm_get_js($conf, $local_conf, $js_data)
     }, this);";
     }
     return $js;
-}
-
-function osm_gen_template($conf, $js, $js_data, $tmpl, $template)
-{
-    $linkname = isset($conf['osm_conf']['left_menu']['link']) ? $conf['osm_conf']['left_menu']['link'] : l10n('OSWorldMap');
-    $template->set_filename('map', dirname(__FILE__). '/../template/' . $tmpl);
-
-    $template->assign(
-        array(
-            'CONTENT_ENCODING'	=> get_pwg_charset(),
-            'OSM_PATH'			=> embellish_url(get_gallery_home_url().OSM_PATH),
-            'GALLERY_TITLE'		=> $linkname .' - '. $conf['gallery_title'],
-            'HOME'              => make_index_url(),
-            'HOME_PREV'         => isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : get_absolute_root_url(),
-            'HOME_NAME'         => l10n("Home"),
-            'HOME_PREV_NAME'    => l10n("Previous"),
-            'TOTAL'             => sprintf( l10n('ITEMS'), count($js_data) ),
-            'OSMJS'				=> $js,
-            'MYROOT_URL'		=> get_absolute_root_url(),
-            'DATA_URL'          => get_absolute_root_url().$conf['data_location'],
-            'default_baselayer' => $conf['osm_conf']['map']['baselayer'],
-        )
-    );
-
-    if ( $conf['osm_conf']['map']['baselayer'] == 'custom' ) {
-        $iconbaselayer = $conf['osm_conf']['map']['custombaselayerurl'];
-        $iconbaselayer = str_replace('{s}', 'a', $iconbaselayer);
-        $iconbaselayer = str_replace('{z}', '5', $iconbaselayer);
-        $iconbaselayer = str_replace('{x}', '15', $iconbaselayer);
-        $iconbaselayer = str_replace('{y}', '11', $iconbaselayer);
-        $template->assign(
-            array(
-                'custombaselayer'    => $conf['osm_conf']['map']['custombaselayer'],
-                'custombaselayerurl' => $conf['osm_conf']['map']['custombaselayerurl'],
-                'iconbaselayer'      => $iconbaselayer,
-            )
-        );
-    }
-
-    $template->pparse('map');
-    $template->p();
 }
 
 function osm_parse_map_data_url($tokens, &$next_token)

@@ -79,7 +79,8 @@ function osm_loc_end_element_set_global()
 	while ($row = pwg_db_fetch_assoc($result))
 	{
 		$available_places[$row['id']] =  $row['name'];
-		$place_options[] = '<option value="' . $row['id'] . '">' . $row['name'] . '</options>';
+		$place_options[] = '<option value="' . (int) $row['id'] . '">'
+			. htmlspecialchars($row['name'] ?? '', ENT_QUOTES, 'UTF-8') . '</option>';
 	}
 	$jsplaces = "\nvar arr_places = ". json_encode(get_list_of_places()) .";\n";
 
@@ -103,19 +104,6 @@ function osm_loc_end_element_set_global()
     )
   );
 
-  if($conf['osm_conf']['community_bm']['enabled'])
-  {
-    //Used in community
-    $template->append('community_element_set_global_plugins_actions',
-      array(
-        'ID' => 'openstreetmap', 
-        'NAME'=>l10n('OSM GeoTag'), 
-        'CONTENT' => $template->parse('OSM_batch_global', true)
-      )
-    );
-  }
-
-
 }
 
 // Hook to perform the action on in global mode
@@ -127,43 +115,31 @@ function osm_element_set_global_action($action, $collection)
 
 	global $page;
 
-	$lat = trim($_POST['osmlat']);
-	$lon = trim($_POST['osmlon']);
-	if ( strlen($lat)>0 and strlen($lon)>0 )
-	{
-		if ( is_numeric($lat) and is_numeric($lon)
-			and (double)$lat<=90 and (double)$lat>=-90
-			and (double)$lon<=180 and (double)$lon>=-180 )
-			$update_query = 'latitude='.$lat.', longitude='.$lon;
-		else
-			$page['errors'][] = 'Invalid latitude or longitude value';
-	}
-	elseif ( strlen($lat)==0 and strlen($lon)==0 )
-		$update_query = 'latitude=NULL, longitude=NULL';
-	else
-		$page['errors'][] = 'Both latitude/longitude must be empty or not empty';
-
-	if (isset($update_query))
-	{
-		$update_query = 'UPDATE '.IMAGES_TABLE.' SET '.$update_query.'
-					WHERE id IN ('.implode(',',$collection).')';
-		pwg_query($update_query);
-	}
+    require_once OSM_PATH.'include/ws_geo_write.inc.php';
+    try {
+        $payload = osm_geo_form_payload($_POST['osmlat'] ?? null, $_POST['osmlon'] ?? null);
+        $changed = osm_save_photo_coordinates($collection, $payload, $_POST['pwg_token'] ?? null);
+        $page['infos'][] = l10n('GPS written to %d JPEG originals, %d photos already had GPS', $changed, count($collection)-$changed);
+    } catch (RuntimeException $error) {
+        $page['errors'][] = l10n($error->getMessage());
+    }
 }
-
-
 
 // Hoook to add tpl in batch manager in single mode
 add_event_handler('loc_end_element_set_unit', 'osm_loc_end_element_set_unit');
 function osm_loc_end_element_set_unit()
 {
-  global $template, $page;
+  global $template, $conf;
 
-	$batch_unit_height = isset($conf['osm_conf']['batch']['unit_height']) ? $conf['osm_conf']['batch']['unit_height'] : '200';
-	
+  require_once OSM_PATH.'include/ws_geo_write.inc.php';
+  $ids = array_map('intval', array_column($template->get_template_vars('elements') ?? [], 'ID'));
+  $editable = $ids ? array_from_query('SELECT i.id FROM '.IMAGES_TABLE.' AS i WHERE i.id IN ('
+      .implode(',', $ids).') AND '.osm_geo_photo_access_condition(), 'id') : [];
+
   $template->assign(array(
+      'OSM_GPS_EDITABLE' => array_fill_keys($editable, true),
       'OSM_PATH' => OSM_PATH,
-      'batch_unit_height' => $batch_unit_height,
+      'batch_unit_height' => $conf['osm_conf']['batch']['unit_height'] ?? '200',
   ));
 
   $template->set_filename('OSM_batch_unit', dirname(__FILE__).'/batch_unit.tpl');

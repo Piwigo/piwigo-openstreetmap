@@ -86,8 +86,8 @@
 			.openOn(this.map);
 
 		if(this.options.formid != false) { // Batch manager single mode
-			$('[name=osmlat-'+this.options.formid+']').val(Math.ceil(e.latlng.lat * 100000) / 100000);
-			$('[name=osmlon-'+this.options.formid+']').val(Math.ceil(e.latlng.lng * 100000) / 100000);
+			$('[name=osmlat-'+this.options.formid+']').val(Math.ceil(e.latlng.lat * 100000) / 100000).trigger('change');
+			$('[name=osmlon-'+this.options.formid+']').val(Math.ceil(e.latlng.lng * 100000) / 100000).trigger('change');
 		} else { // Batch manager global mode
 			var form=document.forms[1];
 			form.osmlat.value = Math.ceil(e.latlng.lat * 100000) / 100000;

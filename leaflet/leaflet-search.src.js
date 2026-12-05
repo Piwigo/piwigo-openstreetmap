@@ -353,23 +353,17 @@ L.Control.Search = L.Control.extend({
 
 //////end DOM creations
 
-	_filterRecords: function(text) {	//Filter this._recordsCache case insensitive and much more..
-	
-		var regFilter = new RegExp("^[.]$|[\[\]|()*]",'g'),	//remove . * | ( ) ] [
-			I, regSearch,
-			frecords = {};
+	_filterRecords: function(text) {
+		var query = text.toLowerCase(),
+			matches = {};
 
-		text = text.replace(regFilter,'');	  //sanitize text
-		I = this.options.initial ? '^' : '';  //search only initial text
-		//TODO add option for case sesitive search, also showLocation
-		regSearch = new RegExp(I + text,'i');
-
-		//TODO use .filter or .map
-		for(var key in this._recordsCache)
-			if( regSearch.test(key) )
-				frecords[key]= this._recordsCache[key];
-		
-		return frecords;
+		for (var key in this._recordsCache) {
+			var position = key.toLowerCase().indexOf(query);
+			if (position === 0 || (!this.options.initial && position > 0)) {
+				matches[key] = this._recordsCache[key];
+			}
+		}
+		return matches;
 	},
 
 	showTooltip: function() {

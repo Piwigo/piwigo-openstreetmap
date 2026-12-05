@@ -18,7 +18,7 @@
 <h2>{$TITLE} &#8250; {'Edit photo'|@translate} {$TABSHEET_TITLE}</h2>
 
 {if not empty($errors)}
-  <h3>{'SYNC_ERRORS'|@translate}</h3>
+  <h3>{'Errors'|@translate}</h3>
   <div class="errors">
     <ul>
       {foreach from=$errors item=error}
@@ -39,27 +39,28 @@
 		<div style="float: left; margin: auto; padding-left:20px; vertical-align:top;">
                         <ul style="margin:0;">
 				<li>
-					<label><input type="text" size="9" id="osmlat" name="osmlat" value="{$LAT}"> {'LATITUDE'|@translate} (-90=S to 90=N)</label>
+					<label><input type="text" size="9" id="osmlat" name="osmlat" value="{$LAT}"> {'LATITUDE'|@translate} (−90° … +90°)</label>
 				</li>
 				<li>
-					<label><input type="text" size="9" id="osmlon" name="osmlon" value="{$LON}"> {'LONGITUDE'|@translate} (-180=W to 180=E)</label>
+					<label><input type="text" size="9" id="osmlon" name="osmlon" value="{$LON}"> {'LONGITUDE'|@translate} (−180° … +180°)</label>
 				</li>
 			</ul>
 			<hr>
 			<ul>
 				<li>
-					<label>Save places :</label>
+					<label for="osmplaces">{'OSM_PLACES'|translate}</label>
 					<select id="osmplaces" name="osmplaces" onchange="place_to_latlon(this)">
 						<option value="NULL">--</option>
 						{html_options options=$AVAILABLE_PLACES}
 					</select>
+                    <label><input type="checkbox" name="osm_correct_gps" value="1"> {'Correct existing GPS in the JPEG original'|translate}</label>
 				</li>
 			</ul>
 		</div>
                 <div style="float: left; margin: auto; padding-left:20px; vertical-align:top;" class="photoLinks">
                         <ul style="margin:0;">
-                                <li>{'EMPTY_COORD_VAL_WARNING'|@translate}</a></li>
-                                <li><a class="icon-trash" href="{$DELETE_URL}" onclick="return confirm('{'DELETE_COORDS_CONFIRMATION'|@translate|@escape:javascript}');">{'ERASE_COORDS'|@translate}</a></li>
+                                <li>{'EMPTY_COORD_VAL_WARNING'|@translate}</li>
+                                <li><button type="submit" name="osm_erase_coords" value="1" class="icon-trash" onclick="return confirm('{'DELETE_COORDS_CONFIRMATION'|@translate|@escape:javascript}');">{'ERASE_COORDS'|@translate}</button></li>
                         </ul>
                 </div>
 
