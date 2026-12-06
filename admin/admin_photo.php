@@ -39,57 +39,23 @@ check_input_parameter('image_id', $_GET, false, PATTERN_ID);
 
 include_once( OSM_PATH .'/include/functions.php');
 
-$admin_photo_base_url = get_root_url().'admin.php?page=photo-'.$_GET['image_id'];
-$self_url = get_root_url().'admin.php?page=plugin&amp;section=piwigo-openstreetmap/admin/admin_photo.php&amp;image_id='.$_GET['image_id'];
-$delete_url = get_root_url().'admin.php?page=plugin&amp;section=piwigo-openstreetmap/admin/admin_photo.php&amp;delete_coords=1&amp;image_id='.$_GET['image_id'].'&amp;pwg_token='.get_pwg_token();
+require_once OSM_PATH.'include/ws_geo_write.inc.php';
 
-load_language('plugin.lang', PHPWG_PLUGINS_PATH.basename(dirname(__FILE__)).'/');
+$imageId = (int) $_GET['image_id'];
+$self_url = get_root_url().'admin.php?page=plugin&amp;section=piwigo-openstreetmap/admin/admin_photo.php&amp;image_id='.$imageId;
+
 load_language('plugin.lang', OSM_PATH);
 
 global $template, $page, $conf;
 
-// Delete the extra data
-if (isset($_GET['delete_coords']) and $_GET['delete_coords'] == 1)
-{
-        check_pwg_token();
-	$_POST['osmlat'] = "";
-	$_POST['osmlon'] = "";
-	$_POST['submit'] = 1;
-}
-
-
-if (isset($_POST['submit']))
-{
-	check_pwg_token();
-
-	$lat = trim($_POST['osmlat']);
-	$lon = trim($_POST['osmlon']);
-	if ( strlen($lat)>0 and strlen($lon)>0 )
-	{
-		if ( is_numeric($lat) and is_numeric($lon)
-			and (double)$lat<=90 and (double)$lat>=-90
-			and (double)$lon<=180 and (double)$lon>=-180 )
-			$update_query = 'latitude='.$lat.', longitude='.$lon;
-		else
-			$page['errors'][] = 'Invalid latitude or longitude value';
-	}
-	elseif ( (strlen($lat)==0 and strlen($lon)==0) or (isset($_GET['delete_coords']) and $_GET['delete_coords'] == 1)) {
-		$update_query = 'latitude=NULL, longitude=NULL';
-		array_push( $page['infos'], l10n('COORDS_ERASED'));
-	} else {
-		$page['errors'][] = 'Both latitude/longitude must be empty or not empty';
-	}
-
-	if (isset($update_query))
-	{
-		$update_query = 'UPDATE '.IMAGES_TABLE.' SET '.$update_query.' WHERE id = '.$_GET['image_id'].';';
-		pwg_query($update_query);
-	}
-
-	if (count($page['errors']) == 0 )
-	{
-		array_push( $page['infos'], l10n('The photo was updated'));
-	}
+if (isset($_POST['submit']) || isset($_POST['osm_erase_coords'])) {
+    try {
+        $payload = osm_geo_form_payload($_POST['osmlat'] ?? null, $_POST['osmlon'] ?? null, isset($_POST['osm_erase_coords']));
+        $changed = osm_save_photo_coordinates([$imageId], $payload, $_POST['pwg_token'] ?? null, isset($_POST['osm_correct_gps']) || isset($_POST['osm_erase_coords']));
+        $page['infos'][] = l10n(!$changed ? 'Existing GPS preserved' : ($payload['operation'] === 'delete' ? 'COORDS_ERASED' : 'The photo was updated'));
+    } catch (RuntimeException $error) {
+        $page['errors'][] = l10n($error->getMessage());
+    }
 }
 
 include_once(PHPWG_ROOT_PATH.'admin/include/tabsheet.class.php');
@@ -120,8 +86,12 @@ IF(i.representative_ext IS NULL,
                 )
             )
         )
-    ) AS `pathurl` FROM ".IMAGES_TABLE." AS i WHERE id = ".$_GET['image_id'].";";
+    ) AS `pathurl` FROM ".IMAGES_TABLE." AS i WHERE i.id = ".$imageId." AND ".osm_geo_photo_access_condition();
 $picture = pwg_db_fetch_assoc(pwg_query($query));
+if (!$picture) {
+    $page['errors'][] = l10n('Image not found');
+    return;
+}
 $lat = isset($picture['latitude']) ? $picture['latitude'] : 0;
 $lon = isset($picture['longitude']) ? $picture['longitude'] : 0;
 
@@ -135,7 +105,7 @@ $attrleaflet = isset($conf['osm_conf']['map']['attrleaflet']) ? $conf['osm_conf'
 $attrimagery = isset($conf['osm_conf']['map']['attrimagery']) ? $conf['osm_conf']['map']['attrimagery'] : 'false';
 $attrmodule = isset($conf['osm_conf']['map']['attrplugin']) ? $conf['osm_conf']['map']['attrplugin'] : 'false';
 
-if ($lat == 0 and $lon == 0) { $zoom = 2; }
+if (!isset($picture['latitude'], $picture['longitude'])) { $zoom = 2; }
 
 $local_conf = array();
 $local_conf['contextmenu'] = 'false';
@@ -148,7 +118,8 @@ $local_conf['zoom'] = $zoom;
 $local_conf['editor'] = true;
 
 $pathurl = get_absolute_root_url() ."i.php?".$picture['pathurl'];
-$js_data = array(array($lat, $lon, null, $pathurl, null, null, null, null));
+$js_data = isset($picture['latitude'], $picture['longitude'])
+    ? [[$lat, $lon, null, $pathurl, null, null, null, null]] : [];
 
 $js = osm_get_js($conf, $local_conf, $js_data);
 
@@ -170,13 +141,12 @@ $jsplaces = "\nvar arr_places = ". json_encode(get_list_of_places()) .";\n";
 $template->assign(array(
 	'PWG_TOKEN'		=> get_pwg_token(),
 	'F_ACTION'		=> $self_url,
-	'DELETE_URL'		=> $delete_url,
 	'TN_SRC'		=> DerivativeImage::thumb_url($picture).'?'.time(),
 	'TITLE'			=> render_element_name($picture),
 	'OSM_PATH'		=> embellish_url(get_absolute_root_url().OSM_PATH),
 	'OSM_JS'		=> $js,
-	'LAT'			=> $lat,
-	'LON'			=> $lon,
+	'LAT'			=> $picture['latitude'] ?? '',
+	'LON'			=> $picture['longitude'] ?? '',
 	'AVAILABLE_PLACES'	=> $available_places,
 	'LIST_PLACES'		=> $jsplaces,
 ));

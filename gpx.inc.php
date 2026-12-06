@@ -64,6 +64,7 @@ function osm_render_media($content, $picture)
 
 	$js_data = array(array(null, null, null, null, null, null, null, null));
 
+	require_once __DIR__.'/include/functions_map.php';
 	$js = osm_get_js($conf, $local_conf, $js_data);
 
 	// Select the template

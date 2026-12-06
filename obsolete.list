@@ -1,0 +1,10 @@
+include/ws_functions.inc.php
+admin/admin_tag.tpl
+category.inc.php
+menu.inc.php
+template/osm-map.tpl
+template/osm-map2.tpl
+template/osm-map3.tpl
+template/osm-map4.tpl
+template/osm-category.tpl
+template/osm-menu.tpl
