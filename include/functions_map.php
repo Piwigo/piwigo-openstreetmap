@@ -260,8 +260,8 @@ function osm_get_items($page)
     $maxLon = 180.00;
     for ($i = 1; $i <= 5000; $i++)
     {
-        $js_data[] = array( (double)$minLat + (double)((float)rand()/(float)getrandmax() * (($maxLat - $minLat) + 1)),
-                   (double)$minLon + (double)((float)rand()/(float)getrandmax() * (($maxLon - $minLon) + 1)),
+        $js_data[] = array( (float)$minLat + (float)((float)rand()/(float)getrandmax() * (($maxLat - $minLat) + 1)),
+                   (float)$minLon + (float)((float)rand()/(float)getrandmax() * (($maxLon - $minLon) + 1)),
                    str_shuffle($str),
                    "http://placehold.it/120x120",
                    "http://placehold.it/200x200",
