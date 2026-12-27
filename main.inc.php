@@ -114,11 +114,6 @@ if (isset($pwg_loaded_plugins['community']))
   add_event_handler('community_element_set_global_action', 'osm_element_set_global_action');
   
 }
-// file containing API function
-$ws_file = OSM_PATH . 'include/ws_functions.inc.php';
-add_event_handler('ws_invoke_allowed', 'osm_ws_images_setInfo',
-    EVENT_HANDLER_PRIORITY_NEUTRAL, $ws_file);
-
 
 function osm_blockmanager_apply($mb_arr)
 {
